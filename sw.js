@@ -9,7 +9,7 @@
  *    and browsed faces stay available with zero signal.
  */
 
-const SHELL_CACHE = "n76-studio-shell-v5";
+const SHELL_CACHE = "n76-studio-shell-v6";
 const RUNTIME_ASSET_CACHE = "n76-studio-assets-runtime";
 
 const SHELL_URLS = [

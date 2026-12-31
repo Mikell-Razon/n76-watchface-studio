@@ -451,14 +451,14 @@
   --radius-none: 0;
   --radius-xs: 0.25rem;
   --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.75rem;
+  --radius-md: 0.875rem;   /* Concentric inner radius for 24px cards with 16px padding */
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.5rem;     /* 24px Apple grouped card */
+  --radius-2xl: 2rem;      /* 32px iOS 26 sheet corner */
   /* Hardware-accurate concentric watch radii (percentage-matched to 240x288 N76 curved glass) */
-  --radius-mini-outer: 1.45rem;
-  --radius-mini-glass: 1.25rem;
-  --radius-mini-screen: 1.125rem;
+  --radius-mini-outer: 1.5rem;
+  --radius-mini-glass: 1.3125rem;
+  --radius-mini-screen: 1.15rem;
   --radius-stage-outer: 2.5rem;
   --radius-stage-glass: 2.15rem;
   --radius-stage-screen: 1.85rem;

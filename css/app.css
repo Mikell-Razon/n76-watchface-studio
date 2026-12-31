@@ -146,20 +146,21 @@ li {
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.55rem;
   min-width: 0;
 }
 
 .brand-mark {
-  width: var(--space-6);
-  height: var(--space-6);
+  width: 1.5625rem;
+  height: 1.5625rem;
   flex-shrink: 0;
+  transform: translateY(-0.5px);
 }
 
 .brand-title {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
-  line-height: var(--leading-none);
+  line-height: 1;
   letter-spacing: var(--tracking-tight);
   color: var(--text-primary);
   white-space: nowrap;
@@ -214,20 +215,20 @@ li {
   font-weight: var(--font-weight-semibold);
 }
 
-/* Compact BLE Pill */
+/* Compact BLE Pill (optically balanced dot-left vs text-right padding) */
 .ble-pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.45rem;
   min-height: var(--touch-target);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0.9rem var(--space-2) 0.78rem;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-hairline);
   background-color: var(--bg-control);
   color: var(--text-primary);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  line-height: var(--leading-none);
+  line-height: 1;
   cursor: pointer;
   transition: background-color var(--transition-fast), border-color var(--transition-fast), scale var(--transition-fast);
 }
@@ -420,11 +421,11 @@ li {
 
 .search-icon {
   position: absolute;
-  inset-inline-start: var(--space-3);
+  inset-inline-start: 0.95rem;
   inset-block-start: 50%;
   transform: translateY(-50%);
-  width: var(--space-4);
-  height: var(--space-4);
+  width: 1rem;
+  height: 1rem;
   color: var(--text-faint);
   pointer-events: none;
 }
@@ -432,7 +433,7 @@ li {
 .search-input {
   width: 100%;
   min-height: var(--touch-target);
-  padding: var(--space-2) var(--space-10) var(--space-2) var(--space-10);
+  padding: var(--space-2) var(--space-10) var(--space-2) 2.4rem;
   font-size: var(--font-size-base);
   background-color: var(--bg-sidebar);
   color: var(--text-primary);
@@ -537,7 +538,7 @@ li {
 .face-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-2);
+  gap: var(--space-4) var(--space-3);
 }
 
 .face-tile {
@@ -545,10 +546,10 @@ li {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.45rem;
   width: 100%;
   min-width: 0;
-  padding: var(--space-2) var(--space-1);
+  padding: var(--space-1) 2px var(--space-2);
   border: none;
   border-radius: var(--radius-lg);
   background-color: transparent;
@@ -597,27 +598,29 @@ li {
   color: var(--text-primary);
 }
 
-/* Subtle dot indicator (blue = saved custom, green = currently on watch) */
+/* Subtle dot anchored right on the bezel shoulder with canvas cutout ring */
 .tile-indicator-dot {
   position: absolute;
-  inset-block-start: var(--space-2);
-  inset-inline-end: var(--space-2);
-  width: var(--space-2);
-  height: var(--space-2);
+  inset-block-start: -2px;
+  inset-inline-end: -2px;
+  z-index: 3;
+  width: 0.5625rem;
+  height: 0.5625rem;
   border-radius: var(--radius-full);
   background-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-canvas);
 }
 
 .tile-indicator-dot--onwatch {
   background-color: var(--status-ok-dot);
 }
 
-/* Concentric 3-layer Apple Watch / N76 Mini Chassis (display: block fixes inline clip!) */
+/* Concentric 3-layer Apple Watch / N76 Mini Chassis (optically shifted -1.5px to balance right crown) */
 .mini-watch-bezel {
   position: relative;
   display: block;
   width: 100%;
-  max-width: 5.75rem;
+  max-width: 6.5rem;
   padding: 3px;
   border-radius: var(--radius-mini-outer);
   background: linear-gradient(
@@ -628,6 +631,7 @@ li {
   );
   border: 1px solid var(--chassis-stroke);
   box-shadow: var(--shadow-mini-watch), inset 0 1px 0 var(--chassis-rim);
+  transform: translateX(-1.5px);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -714,7 +718,7 @@ li {
   flex-direction: column;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-1) var(--space-5) var(--space-5);
+  padding: var(--space-4) var(--space-5) var(--space-5);
   background-color: var(--bg-canvas);
 }
 
@@ -724,6 +728,7 @@ li {
   align-items: center;
   gap: var(--space-1);
   text-align: center;
+  padding-inline: var(--space-12); /* Visually clears floating top-right close button */
 }
 
 .stage-title {
@@ -758,6 +763,7 @@ li {
   transition: opacity var(--transition-normal);
 }
 
+/* Optical -3px horizontal compensation for 6px right-side Digital Crown & button */
 .stage-watch-bezel {
   position: relative;
   z-index: 1;
@@ -774,6 +780,7 @@ li {
   );
   border: 1px solid var(--chassis-stroke);
   box-shadow: var(--shadow-stage-watch), inset 0 1px 0 var(--chassis-rim);
+  transform: translateX(-3px);
 }
 
 .stage-watch-bezel::before {
@@ -931,18 +938,20 @@ li {
   gap: var(--space-2);
 }
 
+/* Optically asymmetric pill padding: tighter on swatch cluster, wider on text tail */
 .preset-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.55rem;
   min-height: var(--touch-target);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) 1.05rem var(--space-2) 0.78rem;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-control);
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  line-height: 1;
   cursor: pointer;
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), scale var(--transition-fast);
 }
@@ -993,25 +1002,28 @@ li {
 }
 
 .quiet-action-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  max-width: 19rem;
+  width: 100%;
+  margin-inline: auto;
 }
 
 .quiet-link-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: 0.4rem;
   min-height: var(--touch-target);
   padding: var(--space-2) var(--space-3);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-muted);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  line-height: 1;
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
@@ -1141,6 +1153,7 @@ li {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
+  padding-inline: var(--space-2); /* Optically ties display title to rounded card corners */
 }
 
 .page-title {
@@ -1164,10 +1177,10 @@ li {
   background-color: var(--bg-sidebar);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xl);
-  padding: var(--space-5);
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .card-header {
@@ -1254,7 +1267,7 @@ li {
   background-color: var(--bg-control);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
 }
 
 .text-input:focus-visible,
@@ -1291,10 +1304,11 @@ li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: var(--touch-target);
-  padding: var(--space-3) var(--space-5);
+  min-height: 3.25rem;
+  padding: var(--space-3) var(--space-4);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  line-height: 1;
   color: var(--text-primary);
   cursor: pointer;
   list-style: none;
@@ -1306,7 +1320,15 @@ li {
 
 .disclosure > summary::after {
   content: "+";
-  font-size: var(--font-size-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 1.15rem;
+  font-weight: var(--font-weight-regular);
+  line-height: 1;
+  transform: translateY(-1px);
   color: var(--text-muted);
 }
 
@@ -1315,7 +1337,7 @@ li {
 }
 
 .disclosure-body {
-  padding: var(--space-0) var(--space-5) var(--space-5);
+  padding: var(--space-0) var(--space-4) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1433,15 +1455,14 @@ li {
   isolation: isolate;
 }
 
-/* Subtle curved specular top sheen along the liquid glass capsule */
+/* Smooth full-capsule glass sheen (no hard horizontal inner cut) */
 .liquid-nav::before {
   content: "";
   position: absolute;
-  inset: 1px var(--space-4) auto var(--space-4);
-  height: 44%;
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg var(--in-oklab), var(--glass-border), transparent);
-  opacity: 0.35;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg var(--in-oklab), var(--glass-border) 0%, transparent 48%);
+  opacity: 0.22;
   pointer-events: none;
   z-index: 0;
 }
@@ -1473,6 +1494,7 @@ li {
   }
 }
 
+/* Optically balanced icon + label centering inside curved glass lens */
 .liquid-tab-btn {
   position: relative;
   z-index: 2;
@@ -1480,16 +1502,16 @@ li {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 3.125rem; /* 50px comfortable iPhone 16 thumb target */
-  padding: var(--space-1) var(--space-2);
+  gap: 3px;
+  min-height: 3.25rem; /* 52px airy liquid glass capsule height */
+  padding: 6px var(--space-2) 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: 0.7rem;
   font-weight: var(--font-weight-medium);
-  line-height: var(--leading-none);
+  line-height: 1;
   cursor: pointer;
   transition: color var(--transition-fast), scale 180ms ease-out;
 }
@@ -1507,8 +1529,8 @@ li {
 }
 
 .liquid-tab-btn svg {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.1875rem;
+  height: 1.1875rem;
   transition: scale var(--transition-fast);
 }
 
@@ -1642,20 +1664,20 @@ dialog[open]:where(:not([data-closing]))::backdrop {
 }
 
 .sheet-grabber {
-  width: var(--space-10);
-  height: var(--space-1);
+  width: 2.25rem;
+  height: 0.25rem;
   border-radius: var(--radius-full);
   background-color: var(--border-hover);
   margin: var(--space-2) auto var(--space-0);
   flex-shrink: 0;
 }
 
-.sheet-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: var(--space-1) var(--space-4) var(--space-0);
-  flex-shrink: 0;
+/* Float close button cleanly at sheet top-right so centered title stays balanced */
+.sheet-close-float {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  z-index: 5;
 }
 
 .dialog-head {
@@ -1703,7 +1725,7 @@ dialog[open]:where(:not([data-closing]))::backdrop {
   flex-shrink: 0;
 }
 
-/* Subtle Hero Watch Scale-In inside Bottom Sheet */
+/* Subtle Hero Watch Scale-In inside Bottom Sheet (preserving -3px optical crown offset) */
 dialog.sheet-dialog[open]:where(:not([data-closing])) .stage-watch-bezel {
   @media (prefers-reduced-motion: no-preference) {
     animation: apple-hero-reveal 360ms var(--ease-apple) backwards;

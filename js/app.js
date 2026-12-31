@@ -569,18 +569,18 @@ function renderGallery({ animate = false } = {}) {
       `${face.name}${face.hasCustom ? ", custom colorway" : ""}${isOnWatch ? ", active on watch" : ""}`,
     );
 
+    // Concentric 3-layer hardware-fitted watch bezel (Chassis -> Glass -> Curved Screen)
+    const bezel = document.createElement("span");
+    bezel.className = "mini-watch-bezel";
+
     if (isOnWatch || face.hasCustom) {
       const dot = document.createElement("span");
       dot.className = isOnWatch
         ? "tile-indicator-dot tile-indicator-dot--onwatch"
         : "tile-indicator-dot";
       dot.setAttribute("aria-hidden", "true");
-      tile.appendChild(dot);
+      bezel.appendChild(dot);
     }
-
-    // Concentric 3-layer hardware-fitted watch bezel (Chassis -> Glass -> Curved Screen)
-    const bezel = document.createElement("span");
-    bezel.className = "mini-watch-bezel";
 
     const glass = document.createElement("span");
     glass.className = "mini-watch-glass";
