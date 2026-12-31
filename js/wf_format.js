@@ -11,6 +11,7 @@
 export const DEFAULT_TARGET_W = 240;
 export const DEFAULT_TARGET_H = 288;
 export const DEFAULT_MAX_BIN_SIZE = 480_000;
+export const DARKEST_OPAQUE_565 = 0x0841;
 
 export const COMPONENT_TYPES = Object.freeze({
   0x00: "Hour no",
@@ -87,15 +88,36 @@ const TRAILER_PREFIX = [
 ]; // "screenConfig"
 
 /**
- * Decode 16-bit RGB565 integer to 8-bit RGB tuple (matching ImageKt bit shifts).
+ * Decode 16-bit RGB565 integer to 8-bit RGB tuple (accurate full-range scaling).
  * @param {number} val
  * @returns {[number, number, number]}
  */
 export function rgb565ToRgb888(val) {
-  const r = ((val >> 11) & 0x1f) << 3;
-  const g = ((val >> 5) & 0x3f) << 2;
-  const b = (val & 0x1f) << 3;
-  return [r, g, b];
+  const r5 = (val >> 11) & 0x1f;
+  const g6 = (val >> 5) & 0x3f;
+  const b5 = val & 0x1f;
+  return [
+    Math.round((r5 * 255) / 31),
+    Math.round((g6 * 255) / 63),
+    Math.round((b5 * 255) / 31),
+  ];
+}
+
+/**
+ * Encode 8-bit RGB tuple to 16-bit RGB565 integer (matching wf_format.py).
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @returns {number}
+ */
+export function rgb888ToRgb565(r, g, b) {
+  const cr = Math.max(0, Math.min(255, Math.round(r)));
+  const cg = Math.max(0, Math.min(255, Math.round(g)));
+  const cb = Math.max(0, Math.min(255, Math.round(b)));
+  const r5 = Math.round((cr * 31) / 255) & 0x1f;
+  const g6 = Math.round((cg * 63) / 255) & 0x3f;
+  const b5 = Math.round((cb * 31) / 255) & 0x1f;
+  return ((r5 << 11) | (g6 << 5) | b5) & 0xffff;
 }
 
 /**
@@ -487,53 +509,82 @@ export function extractHotspots(wf) {
 }
 
 /**
- * Render a quick static 240x288 preview of any parsed .bin watchface onto an HTMLCanvasElement.
- * Used when importing custom .bin files from the iPhone Files app.
- * @param {ReturnType<typeof parseWatchface>} wf
- * @param {HTMLCanvasElement} canvas
+ * Decode a sparse 0x1E ARGB565 hand/hub component into an offscreen HTMLCanvasElement.
+ * @param {Uint8Array} raw
+ * @param {DataView} view
+ * @param {any} comp
  */
-export function renderBinPreviewToCanvas(wf, canvas) {
-  const W = DEFAULT_TARGET_W;
-  const H = DEFAULT_TARGET_H;
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+function decodeSparse0x1ECanvas(raw, view, comp) {
+  const sprite = document.createElement("canvas");
+  sprite.width = comp.w;
+  sprite.height = comp.h;
+  const sctx = sprite.getContext("2d");
+  if (!sctx) return sprite;
 
-  const imgData = ctx.createImageData(W, H);
+  const imgData = sctx.createImageData(comp.w, comp.h);
   const out = imgData.data;
-  // Fill opaque black
-  for (let i = 3; i < out.length; i += 4) out[i] = 255;
 
-  const raw = wf.raw;
-  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
-
-  const blitIndexed = (c, frameIdx = 0, transparentBlack = true) => {
-    if (!c.hasBitmap || c.isAnalog0x1E || c.isAnalog0x1A) return;
-    const fh = c.frameHeight;
-    const yStart = frameIdx * fh;
-    if (c.isDirectRgb565) {
-      for (let py = 0; py < fh; py++) {
-        const dy = c.y + py;
-        if (dy < 0 || dy >= H) continue;
-        for (let px = 0; px < c.w; px++) {
-          const dx = c.x + px;
-          if (dx < 0 || dx >= W) continue;
-          const off = c.dat + ((yStart + py) * c.w + px) * 2;
-          if (off + 1 >= raw.byteLength) continue;
-          const rgb565 = view.getUint16(off, true);
-          if (transparentBlack && rgb565 === 0) continue;
-          const [r, g, b] = rgb565ToRgb888(rgb565);
-          const di = (dy * W + dx) * 4;
-          out[di] = r;
-          out[di + 1] = g;
-          out[di + 2] = b;
-          out[di + 3] = 255;
-        }
+  for (let row = 0; row < comp.h; row++) {
+    const roff = comp.dat + row * 8;
+    if (roff + 8 > raw.byteLength) break;
+    const hi = view.getUint16(roff, true);
+    const lo = view.getUint16(roff + 2, true);
+    const xs = view.getUint16(roff + 4, true);
+    const ln = view.getUint16(roff + 6, true);
+    if (ln === 0) continue;
+    let pOff = comp.clt + (((hi << 16) | lo) >>> 0);
+    for (let dx = 0; dx < ln; dx++) {
+      if (pOff + 3 > raw.byteLength) break;
+      const x = xs + dx;
+      if (x < comp.w) {
+        const a = raw[pOff];
+        const rgb565 = raw[pOff + 1] | (raw[pOff + 2] << 8);
+        const [r, g, b] = rgb565ToRgb888(rgb565);
+        const di = (row * comp.w + x) * 4;
+        out[di] = r;
+        out[di + 1] = g;
+        out[di + 2] = b;
+        out[di + 3] = a;
       }
-      return;
+      pOff += 3;
     }
+  }
 
+  sctx.putImageData(imgData, 0, 0);
+  return sprite;
+}
+
+/**
+ * Decode an indexed or direct-RGB565 single frame into an offscreen HTMLCanvasElement.
+ */
+function decodeBitmapFrameCanvas(raw, view, c, frameIdx = 0, transparentBlack = true) {
+  const fh = c.frameHeight;
+  const yStart = frameIdx * fh;
+  const sprite = document.createElement("canvas");
+  sprite.width = c.w;
+  sprite.height = fh;
+  const sctx = sprite.getContext("2d");
+  if (!sctx) return sprite;
+
+  const imgData = sctx.createImageData(c.w, fh);
+  const out = imgData.data;
+
+  if (c.isDirectRgb565) {
+    for (let py = 0; py < fh; py++) {
+      for (let px = 0; px < c.w; px++) {
+        const off = c.dat + ((yStart + py) * c.w + px) * 2;
+        if (off + 1 >= raw.byteLength) continue;
+        const rgb565 = view.getUint16(off, true);
+        if (transparentBlack && rgb565 === 0) continue;
+        const [r, g, b] = rgb565ToRgb888(rgb565);
+        const di = (py * c.w + px) * 4;
+        out[di] = r;
+        out[di + 1] = g;
+        out[di + 2] = b;
+        out[di + 3] = 255;
+      }
+    }
+  } else {
     const palCount = c.paletteColors;
     const palRgb = new Uint8Array(palCount * 4);
     for (let k = 0; k < palCount; k++) {
@@ -544,51 +595,274 @@ export function renderBinPreviewToCanvas(wf, canvas) {
       palRgb[k * 4 + 2] = b;
       palRgb[k * 4 + 3] = transparentBlack && rgb565 === 0 ? 0 : 255;
     }
-
     for (let py = 0; py < fh; py++) {
-      const dy = c.y + py;
-      if (dy < 0 || dy >= H) continue;
       for (let px = 0; px < c.w; px++) {
-        const dx = c.x + px;
-        if (dx < 0 || dx >= W) continue;
         const idx = raw[c.dat + (yStart + py) * c.w + px];
         if (idx >= palCount) continue;
         const pi = idx * 4;
         if (palRgb[pi + 3] === 0) continue;
-        const di = (dy * W + dx) * 4;
+        const di = (py * c.w + px) * 4;
         out[di] = palRgb[pi];
         out[di + 1] = palRgb[pi + 1];
         out[di + 2] = palRgb[pi + 2];
         out[di + 3] = 255;
       }
     }
+  }
+
+  sctx.putImageData(imgData, 0, 0);
+  return sprite;
+}
+
+/**
+ * Render a full-fidelity 240x288 preview of any parsed .bin watchface onto an HTMLCanvasElement.
+ * Mirrors `wf_build.py:render_watchface_preview` including smooth 0x1E rotated hands,
+ * legacy 0x0D hands, 0x19 solid fills, digits, weekdays, battery gauges, weather, and animations.
+ *
+ * @param {ReturnType<typeof parseWatchface>} wf
+ * @param {HTMLCanvasElement} canvas
+ * @param {{
+ *   hour?: number, minute?: number, second?: number,
+ *   day?: number, month?: number, year?: number, weekday?: number,
+ *   battery?: number, steps?: number, calories?: number, heartRate?: number,
+ *   spo2?: number, distanceTenths?: number, tempC?: number, animFrame?: number
+ * }} [previewState]
+ */
+export function renderBinPreviewToCanvas(wf, canvas, previewState = {}) {
+  const W = DEFAULT_TARGET_W;
+  const H = DEFAULT_TARGET_H;
+  if (canvas.width !== W) canvas.width = W;
+  if (canvas.height !== H) canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const st = {
+    hour: previewState.hour ?? 10,
+    minute: previewState.minute ?? 9,
+    second: previewState.second ?? 30,
+    day: previewState.day ?? 24,
+    month: previewState.month ?? 12,
+    year: previewState.year ?? 2026,
+    weekday: previewState.weekday ?? 3, // THU
+    battery: previewState.battery ?? 86,
+    steps: previewState.steps ?? 7420,
+    calories: previewState.calories ?? 342,
+    heartRate: previewState.heartRate ?? 72,
+    spo2: previewState.spo2 ?? 98,
+    distanceTenths: previewState.distanceTenths ?? 52, // 5.2 km
+    sleepHours: previewState.sleepHours ?? 7,
+    sleepMins: previewState.sleepMins ?? 35,
+    tempC: previewState.tempC ?? 24,
+    animFrame: previewState.animFrame ?? 0,
   };
 
-  // Sample digits for 10:09
-  const digitCounts = new Map();
-  const sampleDigits = {
-    0x00: [0, 1], // 10 -> ones=0, tens=1
-    0x01: [9, 0], // 09 -> ones=9, tens=0
-    0x02: [4, 2], // 24
-    0x03: [2, 1], // 12
-    0x0b: [6, 8, 0], // 86
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, W, H);
+
+  const raw = wf.raw;
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+
+  const digitPlace = new Map();
+  const multiSeen = new Map();
+  let weatherIconIdx = 0;
+  let weatherUnitSeen = 0;
+
+  const hand0x0D = wf.components.filter((c) => c.cid === 0x0d);
+  let drawn0x0D = false;
+  const hand0x1E = wf.components.filter((c) => c.cid === 0x1e);
+  let drawn0x1E = false;
+
+  const digitAt = (val, place) => Math.floor(Math.abs(val) / 10 ** place) % 10;
+  const suppressLeadingZero = (val, place, aoff) => {
+    if ((aoff & 0x80) !== 0 || place === 0) return false;
+    return Math.abs(val) < 10 ** place;
+  };
+
+  const draw0x0DHand = (comps16, angleDeg) => {
+    if (comps16.length !== 16) return;
+    const theta = ((angleDeg % 360) + 360) % 360;
+    let fi = 0;
+    let flipH = false;
+    let flipV = false;
+    if (theta <= 90) {
+      fi = Math.min(15, Math.round(theta / 6));
+    } else if (theta <= 180) {
+      fi = Math.min(15, Math.round((180 - theta) / 6));
+      flipV = true;
+    } else if (theta <= 270) {
+      fi = Math.min(15, Math.round((theta - 180) / 6));
+      flipH = true;
+      flipV = true;
+    } else {
+      fi = Math.min(15, Math.round((360 - theta) / 6));
+      flipH = true;
+    }
+    const c = comps16[fi];
+    const sprite = decodeBitmapFrameCanvas(raw, view, c, 0, true);
+    const pivX = flipH ? c.w - c.aoff : c.aoff;
+    const pivY = flipV ? c.aoff : c.h - c.aoff;
+
+    ctx.save();
+    ctx.translate(c.x - pivX + (flipH ? c.w : 0), c.y - pivY + (flipV ? c.h : 0));
+    ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+    ctx.drawImage(sprite, 0, 0);
+    ctx.restore();
+  };
+
+  const draw0x1EHand = (comp, angleDeg) => {
+    const sprite = decodeSparse0x1ECanvas(raw, view, comp);
+    const pivX = comp.aoff;
+    const pivY = comp.multiByte;
+    const isHub =
+      comp.groupByte === 0x1c ||
+      comp.groupByte === 0x1d ||
+      comp.groupByte === 0x1e;
+    ctx.save();
+    ctx.translate(comp.x, comp.y);
+    if (!isHub && Math.abs(angleDeg) > 1e-4) {
+      ctx.rotate((angleDeg * Math.PI) / 180);
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(sprite, -pivX, -pivY);
+    ctx.restore();
+  };
+
+  const valMap = {
+    0x00: st.hour,
+    0x01: st.minute,
+    0x1b: st.second,
+    0x02: st.day,
+    0x03: st.month,
+    0x07: st.year,
+    0x0b: st.battery,
+    0x0e: st.steps,
+    0x0f: st.calories,
+    0x10: st.heartRate,
+    0x11: st.spo2,
+    0x14: st.distanceTenths,
   };
 
   for (const c of wf.components) {
-    if (c.index === 0 && c.cid === 0x09) {
-      blitIndexed(c, 0, false);
-    } else if (c.cid === 0x09 || c.cid === 0xfd || c.cid === 0x0a) {
-      blitIndexed(c, 0, true);
-    } else if (c.cid === 0x06 || c.cid === 0x08) {
-      // Skip slot 0 if multi-language pair (render English slot)
-      blitIndexed(c, 0, true);
-    } else if (c.isGroup && c.frames === 10 && sampleDigits[c.cid]) {
-      const n = digitCounts.get(c.cid) || 0;
-      digitCounts.set(c.cid, n + 1);
-      const d = sampleDigits[c.cid][n] ?? 0;
-      blitIndexed(c, d, true);
-    }
-  }
+    if (c.cid === 0xfb) continue;
 
-  ctx.putImageData(imgData, 0, 0);
+    if (c.cid === 0x0d) {
+      if (!drawn0x0D && hand0x0D.length >= 48) {
+        const hrAng = ((st.hour % 12) + st.minute / 60) * 30;
+        const mnAng = (st.minute + st.second / 60) * 6;
+        const scAng = st.second * 6;
+        draw0x0DHand(hand0x0D.slice(0, 16), hrAng);
+        draw0x0DHand(hand0x0D.slice(16, 32), mnAng);
+        draw0x0DHand(hand0x0D.slice(32, 48), scAng);
+        drawn0x0D = true;
+      }
+      continue;
+    }
+
+    if (c.cid === 0x1e) {
+      if (!drawn0x1E && hand0x1E.length > 0) {
+        const hrAng = ((st.hour % 12) + (st.minute + st.second / 60) / 60) * 30;
+        const mnAng = (st.minute + st.second / 60) * 6;
+        const scAng = st.second * 6;
+        const angByGrp = {
+          0x0c: hrAng,
+          0x1c: 0,
+          0x0d: mnAng,
+          0x1d: 0,
+          0x0e: scAng,
+          0x1e: 0,
+        };
+        for (const hc of hand0x1E) {
+          draw0x1EHand(hc, angByGrp[hc.groupByte] ?? 0);
+        }
+        drawn0x1E = true;
+      }
+      continue;
+    }
+
+    if (c.isSolid) {
+      if (c.cid === 0x16 || c.cid === 0xfa) {
+        if (c.aoff === 0x20 && st.tempC < 0) {
+          const [r, g, b] = rgb565ToRgb888(c.clt & 0xffff);
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(c.x, c.y, c.w, c.h);
+        }
+        continue;
+      }
+      const [r, g, b] = rgb565ToRgb888(c.clt & 0xffff);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      continue;
+    }
+
+    if (!c.hasBitmap) continue;
+
+    const isBg = c.index === 0 && c.cid === 0x09 && c.x === 0 && c.y === 0;
+    if (isBg) {
+      const bgCanvas = decodeBitmapFrameCanvas(raw, view, c, 0, false);
+      ctx.drawImage(bgCanvas, c.x, c.y);
+      continue;
+    }
+
+    // Multi-language pair handling (draw slot 1 = English)
+    const multiCount = c.isMulti ? c.multiByte & 0x7f : 1;
+    if (c.isMulti && multiCount >= 2) {
+      const seen = (multiSeen.get(c.cid) || 0) + 1;
+      multiSeen.set(c.cid, seen);
+      if (seen < multiCount) continue;
+      multiSeen.set(c.cid, 0);
+    }
+
+    let frameIdx = 0;
+    if (c.cid === 0x09 || c.cid === 0x0a) {
+      frameIdx = 0;
+    } else if (c.cid === 0xfd) {
+      frameIdx = st.animFrame % Math.max(1, c.frames);
+    } else if (c.cid === 0x17) {
+      weatherIconIdx += 1;
+      if (weatherIconIdx !== 2) continue; // sunny
+      frameIdx = 0;
+    } else if (c.cid === 0x06) {
+      frameIdx = st.weekday % Math.max(1, c.frames);
+    } else if (c.cid === 0x08) {
+      frameIdx = st.hour < 12 ? 0 : 1;
+    } else if (c.cid === 0x03 && c.frames === 12) {
+      frameIdx = (st.month - 1) % 12;
+    } else if (c.cid === 0x0b && c.frames !== 10) {
+      frameIdx = Math.round((Math.max(0, Math.min(100, st.battery)) / 100) * Math.max(0, c.frames - 1));
+    } else if (c.cid === 0x16 || c.cid === 0xfa) {
+      const tempAbs = Math.abs(st.tempC);
+      if (c.frames === 10) {
+        const pl = digitPlace.get(c.cid) || 0;
+        digitPlace.set(c.cid, pl + 1);
+        if (pl >= 2 && tempAbs < 100) continue;
+        if (pl === 1 && tempAbs < 10) continue;
+        frameIdx = digitAt(tempAbs, pl);
+      } else if (c.aoff === 0x80) {
+        if (c.cid === 0xfa) {
+          const idx = weatherUnitSeen++;
+          if (idx !== 0) continue; // °C
+        }
+        frameIdx = 0;
+      } else if (c.aoff === 0x20) {
+        if (st.tempC >= 0) continue;
+        frameIdx = 0;
+      }
+    } else if (c.cid === 0x13 && c.frames === 10) {
+      const pl = digitPlace.get(c.cid) || 0;
+      digitPlace.set(c.cid, pl + 1);
+      const val = pl < 2 ? st.sleepHours : st.sleepMins;
+      frameIdx = digitAt(val, pl % 2);
+    } else if (c.frames === 10 && Object.hasOwn(valMap, c.cid)) {
+      const pl = digitPlace.get(c.cid) || 0;
+      digitPlace.set(c.cid, pl + 1);
+      const val = valMap[c.cid];
+      if (suppressLeadingZero(val, pl, c.aoff)) continue;
+      frameIdx = digitAt(val, pl);
+    }
+
+    const sprite = decodeBitmapFrameCanvas(raw, view, c, Math.min(frameIdx, Math.max(0, c.frames - 1)), true);
+    ctx.drawImage(sprite, c.x, c.y);
+  }
 }

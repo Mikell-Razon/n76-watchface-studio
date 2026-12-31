@@ -256,6 +256,14 @@
                       width="240"
                       height="288"
                     >
+                    <canvas
+                      id="desk-live-canvas"
+                      width="240"
+                      height="288"
+                      role="img"
+                      aria-label="Live customized watchface preview"
+                      hidden
+                    ></canvas>
                     <div id="desk-hotspot-layer" class="hotspot-layer" hidden aria-hidden="true"></div>
                   </div>
                 </div>
@@ -281,14 +289,36 @@
           <!-- RIGHT INSPECTOR (Desktop >= 1024px) -->
           <aside class="desktop-inspector-pane" aria-label="Watchface inspector">
             <div class="desktop-inspector-scroll">
-              <div id="desk-variant-section" hidden>
+              <div id="desk-variant-section" class="inspector-block" hidden>
+                <span class="inspector-section-label">Presets</span>
                 <div
-                  class="preset-chip-row"
+                  class="preset-chip-row preset-chip-row--start"
                   id="desk-variant-row"
                   role="group"
                   aria-label="Select colorway"
                 ></div>
               </div>
+
+              <div id="desk-colors-section" class="inspector-block" hidden>
+                <div class="inspector-section-head">
+                  <span class="inspector-section-label">Colors</span>
+                  <button
+                    type="button"
+                    class="text-action-btn"
+                    id="desk-color-reset-btn"
+                    hidden
+                  >
+                    Reset
+                  </button>
+                </div>
+                <div class="color-rows-list" id="desk-color-rows"></div>
+                <div class="btn-row" id="desk-color-actions" hidden>
+                  <button type="button" class="btn btn--secondary btn--full" id="desk-color-save-btn">
+                    Save Custom
+                  </button>
+                </div>
+              </div>
+
               <p class="muted-note" id="desk-description"></p>
             </div>
 
@@ -460,14 +490,17 @@
 
           <article class="studio-card">
             <p class="muted-note" id="offline-status-text">
-              Save all 44 watchfaces on your iPhone (9.5 MB) to switch anywhere without signal.
+              Save the core 44 watchfaces (7.8 MB) or all 195 presets (35.5 MB) to switch anywhere without signal.
             </p>
             <div class="progress-track" aria-hidden="true">
               <div class="progress-fill" id="offline-progress-fill"></div>
             </div>
             <div class="btn-row">
-              <button type="button" class="btn btn--primary" id="cache-all-btn">
-                Download All
+              <button type="button" class="btn btn--primary" id="cache-core-btn">
+                Download Core
+              </button>
+              <button type="button" class="btn btn--secondary" id="cache-all-btn">
+                All Presets
               </button>
               <button type="button" class="btn btn--secondary" id="clear-cache-btn">
                 Clear
@@ -608,6 +641,14 @@
                     width="240"
                     height="288"
                   >
+                  <canvas
+                    id="sheet-live-canvas"
+                    width="240"
+                    height="288"
+                    role="img"
+                    aria-label="Live customized watchface preview"
+                    hidden
+                  ></canvas>
                   <div
                     id="sheet-hotspot-layer"
                     class="hotspot-layer"
@@ -642,6 +683,26 @@
               aria-label="Select colorway"
             ></div>
           </div>
+
+          <details class="color-disclosure" id="sheet-colors-section" hidden>
+            <summary class="color-disclosure-summary">
+              <span>Customize Colors</span>
+              <span class="color-summary-right">
+                <span class="swatch-cluster" id="sheet-colors-summary-dots" aria-hidden="true"></span>
+              </span>
+            </summary>
+            <div class="color-disclosure-body">
+              <div class="color-rows-list" id="sheet-color-rows"></div>
+              <div class="btn-row" id="sheet-color-actions" hidden>
+                <button type="button" class="btn btn--secondary" id="sheet-color-reset-btn">
+                  Reset
+                </button>
+                <button type="button" class="btn btn--primary" id="sheet-color-save-btn">
+                  Save Custom
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
 

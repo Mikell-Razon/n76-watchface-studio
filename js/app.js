@@ -18,6 +18,7 @@ import {
   renderBinPreviewToCanvas,
   validateWatchface,
 } from "./wf_format.js";
+import { normalizeHex, recolorWatchfaceBin } from "./wf_recolor.js";
 
 if (typeof HTMLElement !== "undefined" && !Object.hasOwn(HTMLElement.prototype, "popover")) {
   import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js").catch(() => {});
@@ -27,12 +28,15 @@ const STORAGE_KEYS = Object.freeze({
   favorites: "n76_favorites_v1",
   lastFlashed: "n76_last_flashed_v1",
   bleSettings: "n76_ble_settings_v1",
+  webCustomColors: "n76_web_custom_colors_v1",
   colorScheme: "color-scheme",
 });
 
 const DESKTOP_MQ = window.matchMedia("(min-width: 1024px)");
 const env = detectEnvironment();
 const ble = new N76BleClient();
+/** @type {Map<string, Uint8Array>} */
+const binBytesCache = new Map();
 
 const state = {
   catalog: null,
@@ -42,12 +46,15 @@ const state = {
   search: "",
   favorites: loadJsonSet(STORAGE_KEYS.favorites),
   lastFlashed: loadJson(STORAGE_KEYS.lastFlashed, null),
+  webCustomColors: loadJson(STORAGE_KEYS.webCustomColors, {}),
   bleSettings: loadJson(STORAGE_KEYS.bleSettings, {
     frameData: env.recommendedFrameData,
     frameDelayMs: env.recommendedFrameDelayMs,
   }),
   selectedFace: null,
   selectedVariantId: null,
+  baseVariantId: null,
+  editedColors: null,
   showMotion: true,
   aodEnabled: false,
   showHotspots: false,
@@ -507,7 +514,13 @@ function getFilteredFaces() {
   const q = state.search.trim().toLowerCase();
 
   return faces.filter((f) => {
-    if (state.filter === "custom" && !f.hasCustom && f.category === "Apple watchOS") {
+    const hasWebCustom = Boolean(state.webCustomColors[f.slug]);
+    if (
+      state.filter === "custom" &&
+      !f.hasCustom &&
+      !hasWebCustom &&
+      f.category === "Apple watchOS"
+    ) {
       return false;
     }
     if (state.filter === "favorites" && !state.favorites.has(f.slug)) {
@@ -553,6 +566,7 @@ function renderGallery({ animate = false } = {}) {
     const primaryVariant = face.variants[0];
     const isSelected = state.selectedFace?.slug === face.slug;
     const isOnWatch = state.lastFlashed?.slug === face.slug;
+    const isCustomized = face.hasCustom || Boolean(state.webCustomColors[face.slug]);
 
     const tile = document.createElement("button");
     tile.type = "button";
@@ -566,14 +580,14 @@ function renderGallery({ animate = false } = {}) {
     tile.setAttribute("aria-current", String(isSelected));
     tile.setAttribute(
       "aria-label",
-      `${face.name}${face.hasCustom ? ", custom colorway" : ""}${isOnWatch ? ", active on watch" : ""}`,
+      `${face.name}${isCustomized ? ", custom colorway" : ""}${isOnWatch ? ", active on watch" : ""}`,
     );
 
     // Concentric 3-layer hardware-fitted watch bezel (Chassis -> Glass -> Curved Screen)
     const bezel = document.createElement("span");
     bezel.className = "mini-watch-bezel";
 
-    if (isOnWatch || face.hasCustom) {
+    if (isOnWatch || isCustomized) {
       const dot = document.createElement("span");
       dot.className = isOnWatch
         ? "tile-indicator-dot tile-indicator-dot--onwatch"
@@ -621,13 +635,79 @@ function renderGallery({ animate = false } = {}) {
 // ============================================================================
 
 const faceSheet = document.getElementById("face-sheet");
+let liveRecolorRaf = 0;
+let liveRecolorGen = 0;
+let lastRenderedColorFaceKey = "";
+
+function pickSwatchesFromMap(colorMap, limit = 4) {
+  if (!colorMap) return [];
+  const priority = [
+    "bg", "dial", "bezel", "top_bg", "dark",
+    "accent", "primary", "second", "numerals", "hour", "minute",
+    "red", "green", "gold", "hair", "face", "light", "hands",
+  ];
+  const keys = [...priority, ...Object.keys(colorMap).filter((k) => !priority.includes(k))];
+  const seen = new Set();
+  const out = [];
+  for (const k of keys) {
+    const hex = normalizeHex(colorMap[k]);
+    if (hex && !seen.has(hex)) {
+      seen.add(hex);
+      out.push(hex);
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
+}
+
+function colorsDiffer(a, b) {
+  if (!a || !b) return false;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (normalizeHex(a[k]) !== normalizeHex(b[k])) return true;
+  }
+  return false;
+}
+
+function getBaseVariant() {
+  const face = state.selectedFace;
+  if (!face) return null;
+  if (state.selectedVariantId === "web_custom") {
+    const saved = state.webCustomColors[face.slug];
+    return (
+      face.variants.find((v) => v.id === (state.baseVariantId || saved?.baseVariantId)) ||
+      face.variants.find((v) => v.id === "default") ||
+      face.variants[0]
+    );
+  }
+  return (
+    face.variants.find((v) => v.id === state.selectedVariantId) ||
+    face.variants[0]
+  );
+}
 
 function getSelectedVariant() {
-  if (!state.selectedFace) return null;
-  return (
-    state.selectedFace.variants.find((v) => v.id === state.selectedVariantId) ||
-    state.selectedFace.variants[0]
-  );
+  return getBaseVariant();
+}
+
+function isUsingCustomColors() {
+  const face = state.selectedFace;
+  const base = getBaseVariant();
+  if (!face || !base || !state.editedColors || !(face.themeColors?.length > 0)) {
+    return false;
+  }
+  return colorsDiffer(base.colors || {}, state.editedColors);
+}
+
+function isDirtyVsSavedOrBase() {
+  const face = state.selectedFace;
+  const base = getBaseVariant();
+  if (!face || !base || !state.editedColors) return false;
+  if (state.selectedVariantId === "web_custom") {
+    const saved = state.webCustomColors[face.slug];
+    return Boolean(saved?.colors && colorsDiffer(saved.colors, state.editedColors));
+  }
+  return colorsDiffer(base.colors || {}, state.editedColors);
 }
 
 function renderHotspotBoxes(container, hotspots) {
@@ -650,53 +730,336 @@ function renderHotspotBoxes(container, hotspots) {
   container.hidden = !state.showHotspots || !(hotspots && hotspots.length > 0);
 }
 
-function renderVariantChips(sectionEl, rowEl, face, activeVariant) {
+function renderSwatchDotsInto(container, swatches) {
+  if (!container) return;
+  container.innerHTML = "";
+  for (const hex of (swatches || []).slice(0, 4)) {
+    const dot = document.createElement("span");
+    dot.className = "swatch-dot";
+    dot.style.backgroundColor = hex;
+    container.appendChild(dot);
+  }
+}
+
+function applyPresetVariant(variantId) {
+  const face = state.selectedFace;
+  if (!face) return;
+  if (variantId === "web_custom") {
+    const saved = state.webCustomColors[face.slug];
+    if (!saved) return;
+    state.selectedVariantId = "web_custom";
+    state.baseVariantId = saved.baseVariantId || face.variants[0].id;
+    state.editedColors = { ...(getBaseVariant()?.colors || {}), ...saved.colors };
+  } else {
+    const v = face.variants.find((x) => x.id === variantId) || face.variants[0];
+    state.selectedVariantId = v.id;
+    state.baseVariantId = v.id;
+    state.editedColors = v.colors ? { ...v.colors } : null;
+  }
+  lastRenderedColorFaceKey = "";
+  syncStageAndInspector();
+}
+
+function renderVariantChips(sectionEl, rowEl, face) {
   if (!sectionEl || !rowEl) return;
-  if (face.variants.length <= 1) {
+  const savedWeb = state.webCustomColors[face.slug];
+  const totalCount = face.variants.length + (savedWeb ? 1 : 0);
+  if (totalCount <= 1) {
     sectionEl.hidden = true;
     return;
   }
   sectionEl.hidden = false;
   rowEl.innerHTML = "";
-  for (const v of face.variants) {
+
+  const makeChip = (id, label, swatches, pressed) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "preset-chip";
-    btn.setAttribute("aria-pressed", String(v.id === activeVariant.id));
+    btn.setAttribute("aria-pressed", String(pressed));
 
     const cluster = document.createElement("span");
     cluster.className = "swatch-cluster";
     cluster.setAttribute("aria-hidden", "true");
-    for (const hex of (v.swatches || []).slice(0, 4)) {
-      const dot = document.createElement("span");
-      dot.className = "swatch-dot";
-      dot.style.backgroundColor = hex;
-      cluster.appendChild(dot);
-    }
+    renderSwatchDotsInto(cluster, swatches);
 
     const lbl = document.createElement("span");
-    // Strip verbose "(Saved)" suffix for clean Apple label
-    lbl.textContent = v.label.replace(/\s*\(Saved\)$/i, "").replace("Stock Default", "Default");
+    lbl.textContent = label;
 
     btn.append(cluster, lbl);
-    btn.addEventListener("click", () => {
-      state.selectedVariantId = v.id;
-      syncStageAndInspector();
-    });
-    rowEl.appendChild(btn);
+    btn.addEventListener("click", () => applyPresetVariant(id));
+    return btn;
+  };
+
+  if (savedWeb?.colors) {
+    rowEl.appendChild(
+      makeChip(
+        "web_custom",
+        "My Custom",
+        pickSwatchesFromMap(savedWeb.colors, 4),
+        state.selectedVariantId === "web_custom",
+      ),
+    );
   }
+
+  for (const v of face.variants) {
+    const cleanLbl = v.label
+      .replace(/\s*\(Saved\)$/i, "")
+      .replace("Stock Default", "Default");
+    const pressed =
+      state.selectedVariantId === v.id && !isUsingCustomColors();
+    rowEl.appendChild(makeChip(v.id, cleanLbl, v.swatches, pressed));
+  }
+}
+
+function syncColorCustomizerUI(rebuildRows = false) {
+  const face = state.selectedFace;
+  const slots = face?.themeColors || [];
+  const colors = state.editedColors || getBaseVariant()?.colors || {};
+  const hasTheme = slots.length > 0;
+  const modified = isUsingCustomColors();
+  const dirty = isDirtyVsSavedOrBase();
+  const isSavedWeb = state.selectedVariantId === "web_custom";
+
+  const summaryDots = document.getElementById("sheet-colors-summary-dots");
+  renderSwatchDotsInto(summaryDots, pickSwatchesFromMap(colors, 4));
+
+  const containers = [
+    {
+      prefix: "desk",
+      section: document.getElementById("desk-colors-section"),
+      list: document.getElementById("desk-color-rows"),
+      actions: document.getElementById("desk-color-actions"),
+      resetBtn: document.getElementById("desk-color-reset-btn"),
+      saveBtn: document.getElementById("desk-color-save-btn"),
+    },
+    {
+      prefix: "sheet",
+      section: document.getElementById("sheet-colors-section"),
+      list: document.getElementById("sheet-color-rows"),
+      actions: document.getElementById("sheet-color-actions"),
+      resetBtn: document.getElementById("sheet-color-reset-btn"),
+      saveBtn: document.getElementById("sheet-color-save-btn"),
+    },
+  ];
+
+  for (const c of containers) {
+    if (!c.section || !c.list) continue;
+    c.section.hidden = !hasTheme;
+    if (!hasTheme) continue;
+
+    if (c.actions) c.actions.hidden = !(modified || isSavedWeb);
+    if (c.resetBtn) {
+      c.resetBtn.hidden = !(modified || isSavedWeb);
+      c.resetBtn.textContent = isSavedWeb && !dirty ? "Remove Custom" : "Reset";
+    }
+    if (c.saveBtn) {
+      c.saveBtn.hidden = !dirty && isSavedWeb;
+      c.saveBtn.textContent = isSavedWeb ? "Update Custom" : "Save Custom";
+    }
+
+    if (rebuildRows) {
+      c.list.innerHTML = "";
+      for (const slot of slots) {
+        const curHex = normalizeHex(colors[slot.key]) || slot.default || "#FFFFFF";
+        const inputId = `${c.prefix}-color-${slot.key}`;
+
+        const row = document.createElement("label");
+        row.className = "color-row";
+        row.setAttribute("for", inputId);
+
+        const inp = document.createElement("input");
+        inp.type = "color";
+        inp.id = inputId;
+        inp.className = "color-swatch-input";
+        inp.value = curHex.toLowerCase();
+        inp.dataset.colorKey = slot.key;
+
+        const lbl = document.createElement("span");
+        lbl.className = "color-row-label";
+        lbl.textContent = slot.label;
+
+        const hexSpan = document.createElement("span");
+        hexSpan.className = "color-row-hex";
+        hexSpan.dataset.hexKey = slot.key;
+        hexSpan.textContent = curHex;
+
+        inp.addEventListener("input", () => onLiveColorPicked(slot.key, inp.value));
+        inp.addEventListener("change", () => onLiveColorPicked(slot.key, inp.value));
+
+        row.append(inp, lbl, hexSpan);
+        c.list.appendChild(row);
+      }
+    } else {
+      // Update values in-place without touching DOM nodes so native iOS color picker stays open!
+      for (const slot of slots) {
+        const curHex = normalizeHex(colors[slot.key]) || slot.default || "#FFFFFF";
+        const inp = c.list.querySelector(`input[data-color-key="${slot.key}"]`);
+        if (inp && inp.value.toUpperCase() !== curHex) {
+          inp.value = curHex.toLowerCase();
+        }
+        const hexSpan = c.list.querySelector(`[data-hex-key="${slot.key}"]`);
+        if (hexSpan && hexSpan.textContent !== curHex) {
+          hexSpan.textContent = curHex;
+        }
+      }
+    }
+  }
+}
+
+function onLiveColorPicked(key, rawHex) {
+  const hex = normalizeHex(rawHex);
+  const face = state.selectedFace;
+  const base = getBaseVariant();
+  if (!hex || !face || !base) return;
+
+  if (!state.editedColors) {
+    state.editedColors = { ...(base.colors || {}) };
+  }
+  state.editedColors[key] = hex;
+
+  // Update glow + hex readouts + action buttons in place (never tear down active color picker!)
+  const glowColor = pickAmbientGlowColor(pickSwatchesFromMap(state.editedColors, 4));
+  for (const id of ["desk-ambient-glow", "sheet-ambient-glow"]) {
+    document.getElementById(id)?.style.setProperty("--stage-glow-color", glowColor);
+  }
+  syncColorCustomizerUI(false);
+
+  // Sync pressed state of preset chips cleanly without recreating the color rows
+  renderVariantChips(
+    document.getElementById("desk-variant-section"),
+    document.getElementById("desk-variant-row"),
+    face,
+  );
+  renderVariantChips(
+    document.getElementById("sheet-variant-section"),
+    document.getElementById("sheet-variant-row"),
+    face,
+  );
+
+  scheduleLiveRecolor();
+}
+
+function scheduleLiveRecolor() {
+  cancelAnimationFrame(liveRecolorRaf);
+  liveRecolorRaf = requestAnimationFrame(() => {
+    renderLiveRecoloredPreview().catch((err) => {
+      appendLog("warn", `Live preview error: ${err.message}`);
+    });
+  });
+}
+
+async function renderLiveRecoloredPreview() {
+  const face = state.selectedFace;
+  const base = getBaseVariant();
+  if (!face || !base) return;
+
+  const customActive = isUsingCustomColors();
+  const deskImg = document.getElementById("desk-preview-img");
+  const deskCanvas = document.getElementById("desk-live-canvas");
+  const sheetImg = document.getElementById("sheet-preview-img");
+  const sheetCanvas = document.getElementById("sheet-live-canvas");
+
+  if (!customActive) {
+    if (deskImg) deskImg.hidden = false;
+    if (deskCanvas) deskCanvas.hidden = true;
+    if (sheetImg) sheetImg.hidden = false;
+    if (sheetCanvas) sheetCanvas.hidden = true;
+    for (const id of ["desk-motion-btn", "sheet-motion-btn"]) {
+      const b = document.getElementById(id);
+      if (b) b.hidden = !base.gif;
+    }
+    return;
+  }
+
+  const gen = ++liveRecolorGen;
+  const baseBytes = await fetchVariantBytes(base);
+  if (gen !== liveRecolorGen || state.selectedFace?.slug !== face.slug) return;
+
+  const recBytes = recolorWatchfaceBin(
+    baseBytes,
+    base.colors || {},
+    state.editedColors || {},
+    face.compTokens || [],
+  );
+  const wf = parseWatchface(recBytes);
+
+  for (const [img, canvas] of [
+    [deskImg, deskCanvas],
+    [sheetImg, sheetCanvas],
+  ]) {
+    if (canvas) {
+      renderBinPreviewToCanvas(wf, canvas);
+      canvas.hidden = false;
+    }
+    if (img) img.hidden = true;
+  }
+  for (const id of ["desk-motion-btn", "sheet-motion-btn"]) {
+    const b = document.getElementById(id);
+    if (b) b.hidden = true;
+  }
+}
+
+function saveCustomColorsForCurrent() {
+  const face = state.selectedFace;
+  const base = getBaseVariant();
+  if (!face || !base || !state.editedColors) return;
+
+  state.webCustomColors[face.slug] = {
+    baseVariantId: base.id,
+    colors: { ...state.editedColors },
+    savedAt: new Date().toISOString(),
+  };
+  saveJson(STORAGE_KEYS.webCustomColors, state.webCustomColors);
+  state.selectedVariantId = "web_custom";
+  state.baseVariantId = base.id;
+  syncStageAndInspector();
+  renderGallery();
+  showToast(`Saved custom colors for ${face.name}`);
+}
+
+function resetCustomColorsForCurrent() {
+  const face = state.selectedFace;
+  const base = getBaseVariant();
+  if (!face || !base) return;
+
+  if (state.selectedVariantId === "web_custom" && !isDirtyVsSavedOrBase()) {
+    delete state.webCustomColors[face.slug];
+    saveJson(STORAGE_KEYS.webCustomColors, state.webCustomColors);
+    state.selectedVariantId = base.id;
+    state.editedColors = base.colors ? { ...base.colors } : null;
+    lastRenderedColorFaceKey = "";
+    syncStageAndInspector();
+    renderGallery();
+    showToast("Removed saved custom colorway");
+    return;
+  }
+
+  if (state.selectedVariantId === "web_custom" && state.webCustomColors[face.slug]) {
+    state.editedColors = {
+      ...(base.colors || {}),
+      ...state.webCustomColors[face.slug].colors,
+    };
+  } else {
+    state.editedColors = base.colors ? { ...base.colors } : null;
+  }
+  lastRenderedColorFaceKey = "";
+  syncStageAndInspector();
 }
 
 function syncStageAndInspector() {
   const face = state.selectedFace;
-  const variant = getSelectedVariant();
+  const variant = getBaseVariant();
   if (!face || !variant) return;
 
   const isFav = state.favorites.has(face.slug);
-  const useGif = Boolean(variant.gif) && state.showMotion;
+  const customActive = isUsingCustomColors();
+  const useGif = Boolean(variant.gif) && state.showMotion && !customActive;
   const previewSrc = `./${useGif ? variant.gif : variant.preview}`;
   const previewAlt = `${face.name} watchface preview`;
-  const glowColor = pickAmbientGlowColor(variant.swatches);
+  const activeSwatches = customActive
+    ? pickSwatchesFromMap(state.editedColors, 4)
+    : variant.swatches;
+  const glowColor = pickAmbientGlowColor(activeSwatches);
   const cleanMeta = `${face.kind} · ${formatBytes(variant.size)} · ~${variant.estSeconds}s`;
   const flashLabel = ble.connected
     ? "Flash Watch"
@@ -711,6 +1074,7 @@ function syncStageAndInspector() {
       glow: document.getElementById("desk-ambient-glow"),
       screen: document.getElementById("desk-watch-screen"),
       img: document.getElementById("desk-preview-img"),
+      canvas: document.getElementById("desk-live-canvas"),
       hotspotsLayer: document.getElementById("desk-hotspot-layer"),
       motionBtn: document.getElementById("desk-motion-btn"),
       aodBtn: document.getElementById("desk-aod-btn"),
@@ -727,6 +1091,7 @@ function syncStageAndInspector() {
       glow: document.getElementById("sheet-ambient-glow"),
       screen: document.getElementById("sheet-watch-screen"),
       img: document.getElementById("sheet-preview-img"),
+      canvas: document.getElementById("sheet-live-canvas"),
       hotspotsLayer: document.getElementById("sheet-hotspot-layer"),
       motionBtn: document.getElementById("sheet-motion-btn"),
       aodBtn: document.getElementById("sheet-aod-btn"),
@@ -744,7 +1109,9 @@ function syncStageAndInspector() {
     if (t.meta) t.meta.textContent = cleanMeta;
     if (t.glow) t.glow.style.setProperty("--stage-glow-color", glowColor);
     if (t.screen) t.screen.dataset.aod = String(state.aodEnabled);
-    if (t.img) {
+    if (t.img && !customActive) {
+      t.img.hidden = false;
+      if (t.canvas) t.canvas.hidden = true;
       const nextSrc = new URL(previewSrc, window.location.href).href;
       if (t.img.src !== nextSrc) {
         t.img.classList.remove("is-swapping");
@@ -757,7 +1124,7 @@ function syncStageAndInspector() {
     renderHotspotBoxes(t.hotspotsLayer, face.hotspots);
 
     if (t.motionBtn) {
-      t.motionBtn.hidden = !variant.gif;
+      t.motionBtn.hidden = !variant.gif || customActive;
       t.motionBtn.setAttribute("aria-pressed", String(state.showMotion));
       t.motionBtn.textContent = state.showMotion ? "Live" : "Still";
     }
@@ -775,18 +1142,42 @@ function syncStageAndInspector() {
       t.favBtn.textContent = isFav ? "Favorited" : "Favorite";
     }
 
-    renderVariantChips(t.varSec, t.varRow, face, variant);
+    renderVariantChips(t.varSec, t.varRow, face);
     if (t.desc) t.desc.textContent = face.description || "";
     if (t.flashBtn) t.flashBtn.textContent = flashLabel;
+  }
+
+  const faceKey = `${face.slug}:${state.selectedVariantId}`;
+  const shouldRebuildRows = lastRenderedColorFaceKey !== faceKey;
+  lastRenderedColorFaceKey = faceKey;
+  syncColorCustomizerUI(shouldRebuildRows);
+
+  if (customActive) {
+    scheduleLiveRecolor();
   }
 }
 
 function selectFace(face, { openSheetOnMobile = false } = {}) {
   state.selectedFace = face;
-  state.selectedVariantId = face.variants[0].id;
+  const savedWeb = state.webCustomColors[face.slug];
+  if (savedWeb?.colors) {
+    state.selectedVariantId = "web_custom";
+    state.baseVariantId = savedWeb.baseVariantId || face.variants[0].id;
+    const base = getBaseVariant();
+    state.editedColors = { ...(base?.colors || {}), ...savedWeb.colors };
+  } else {
+    state.selectedVariantId = face.variants[0].id;
+    state.baseVariantId = face.variants[0].id;
+    state.editedColors = face.variants[0].colors ? { ...face.variants[0].colors } : null;
+  }
   state.showMotion = true;
   state.aodEnabled = false;
   state.showHotspots = false;
+  lastRenderedColorFaceKey = "";
+
+  const sheetColors = document.getElementById("sheet-colors-section");
+  if (sheetColors) sheetColors.open = false;
+
   syncStageAndInspector();
   renderGallery();
 
@@ -809,11 +1200,44 @@ function toggleFavoriteCurrent() {
 }
 
 async function fetchVariantBytes(variant) {
+  const cached = binBytesCache.get(variant.bin);
+  if (cached) return cached;
   const res = await fetch(`./${variant.bin}`);
   if (!res.ok) {
     throw new Error(`Failed to load ${variant.bin} (HTTP ${res.status})`);
   }
-  return new Uint8Array(await res.arrayBuffer());
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  binBytesCache.set(variant.bin, bytes);
+  return bytes;
+}
+
+async function getActiveWatchfacePayload() {
+  const face = state.selectedFace;
+  const base = getBaseVariant();
+  if (!face || !base) return null;
+
+  const baseBytes = await fetchVariantBytes(base);
+  const customActive = isUsingCustomColors();
+  const bytes = customActive
+    ? recolorWatchfaceBin(
+        baseBytes,
+        base.colors || {},
+        state.editedColors || {},
+        face.compTokens || [],
+      )
+    : baseBytes;
+  const variantLabel = customActive
+    ? "Custom Colors"
+    : base.label.replace(/\s*\(Saved\)$/i, "").replace("Stock Default", "Default");
+
+  return {
+    face,
+    base,
+    bytes,
+    variantLabel,
+    variantId: customActive ? "web_custom" : base.id,
+    isCustomized: customActive,
+  };
 }
 
 function setStatusDots(ok) {
@@ -826,20 +1250,20 @@ function setStatusDots(ok) {
 
 async function runVerifyCurrent() {
   const face = state.selectedFace;
-  const variant = getSelectedVariant();
-  if (!face || !variant) return;
+  if (!face) return;
 
   setActivityDrawerOpen(true);
   appendLog("info", `Verifying ${face.name}…`);
   try {
-    const bytes = await fetchVariantBytes(variant);
-    const wf = parseWatchface(bytes);
+    const payload = await getActiveWatchfacePayload();
+    if (!payload) return;
+    const wf = parseWatchface(payload.bytes);
     const check = validateWatchface(wf);
     setStatusDots(check.valid);
     if (check.valid) {
       appendLog(
         "ok",
-        `VERIFY PASS: ${check.summary.background} · ${check.summary.components} components · ${bytes.byteLength.toLocaleString()} B`,
+        `VERIFY PASS (${payload.variantLabel}): ${check.summary.background} · ${check.summary.components} components · ${payload.bytes.byteLength.toLocaleString()} B`,
       );
       showToast(`Verified ${face.name}`);
     } else {
@@ -854,21 +1278,21 @@ async function runVerifyCurrent() {
 
 async function runDryRunCurrent() {
   const face = state.selectedFace;
-  const variant = getSelectedVariant();
-  if (!face || !variant) return;
+  if (!face) return;
 
   setActivityDrawerOpen(true);
   appendLog("info", `Dry-run for ${face.name}…`);
   try {
-    const bytes = await fetchVariantBytes(variant);
-    const wf = parseWatchface(bytes);
+    const payload = await getActiveWatchfacePayload();
+    if (!payload) return;
+    const wf = parseWatchface(payload.bytes);
     const check = validateWatchface(wf);
     setStatusDots(check.valid);
-    const plan = buildDryRunPlan(bytes, state.bleSettings.frameData);
+    const plan = buildDryRunPlan(payload.bytes, state.bleSettings.frameData);
 
     appendLog(
       check.valid ? "ok" : "err",
-      `DRY-RUN ${check.valid ? "PASS" : "FAIL"}: ${plan.blockCount} blocks · ${plan.totalFrames} frames (${plan.frameDataBytes}B) · ${plan.totalBleWrites} writes`,
+      `DRY-RUN ${check.valid ? "PASS" : "FAIL"} (${payload.variantLabel}): ${plan.blockCount} blocks · ${plan.totalFrames} frames (${plan.frameDataBytes}B) · ${plan.totalBleWrites} writes`,
     );
     for (const s of plan.samples) {
       appendLog(
@@ -885,23 +1309,23 @@ async function runDryRunCurrent() {
 
 async function startFlashFromCurrent(triggerBtn) {
   const face = state.selectedFace;
-  const variant = getSelectedVariant();
-  if (!face || !variant) return;
+  if (!face) return;
   try {
     if (triggerBtn) {
       triggerBtn.disabled = true;
       triggerBtn.textContent = "Validating…";
     }
-    const bytes = await fetchVariantBytes(variant);
+    const payload = await getActiveWatchfacePayload();
+    if (!payload) return;
     if (faceSheet.open) {
       await closeDialogAnimated(faceSheet);
     }
     await prepareFlashFlow({
       title: face.name,
-      variantLabel: variant.label.replace(/\s*\(Saved\)$/i, ""),
+      variantLabel: payload.variantLabel,
       slug: face.slug,
-      variantId: variant.id,
-      bytes,
+      variantId: payload.variantId,
+      bytes: payload.bytes,
     });
   } catch (err) {
     appendLog("err", err.message);
@@ -1271,6 +1695,7 @@ async function triggerConnect(mode = "auto", { forcePicker = false } = {}) {
 const offlineCountPill = document.getElementById("offline-count-pill");
 const offlineStatusText = document.getElementById("offline-status-text");
 const offlineProgressFill = document.getElementById("offline-progress-fill");
+const cacheCoreBtn = document.getElementById("cache-core-btn");
 const cacheAllBtn = document.getElementById("cache-all-btn");
 const clearCacheBtn = document.getElementById("clear-cache-btn");
 
@@ -1286,33 +1711,65 @@ async function refreshOfflineStats() {
   }
   const cache = await caches.open(getAssetCacheName());
   const keys = await cache.keys();
-  const total = state.precacheManifest.totalCount;
-  const cachedCount = keys.length;
-  const pct = total > 0 ? Math.min(100, Math.round((cachedCount / total) * 100)) : 0;
+  const cachedUrls = new Set(keys.map((k) => k.url));
 
-  offlineCountPill.textContent =
-    cachedCount >= total ? "Ready Offline" : `${pct}% cached`;
-  offlineCountPill.dataset.ok = String(cachedCount >= total);
+  const coreList = state.precacheManifest.coreAssets || state.precacheManifest.assets || [];
+  const allList = state.precacheManifest.assets || [];
+  const coreCached = coreList.filter((a) =>
+    cachedUrls.has(new URL(`./${a.url}`, window.location.href).href),
+  ).length;
+  const allCached = allList.filter((a) =>
+    cachedUrls.has(new URL(`./${a.url}`, window.location.href).href),
+  ).length;
+
+  const coreReady = coreList.length > 0 && coreCached >= coreList.length;
+  const allReady = allList.length > 0 && allCached >= allList.length;
+  const pct = allReady
+    ? 100
+    : coreReady
+      ? Math.max(50, Math.round((allCached / Math.max(1, allList.length)) * 100))
+      : Math.round((coreCached / Math.max(1, coreList.length)) * 100);
+
+  offlineCountPill.textContent = allReady
+    ? "All Ready"
+    : coreReady
+      ? "Core Ready"
+      : `${pct}% cached`;
+  offlineCountPill.dataset.ok = String(coreReady || allReady);
   offlineProgressFill.style.width = `${pct}%`;
-  offlineProgressFill.dataset.complete = String(cachedCount >= total);
+  offlineProgressFill.dataset.complete = String(coreReady || allReady);
 
-  const mb = (state.precacheManifest.totalBytes / (1024 * 1024)).toFixed(1);
-  offlineStatusText.textContent =
-    cachedCount >= total
-      ? `All ${state.catalog.stats.faceCount} watchfaces (${mb} MB) saved on your iPhone.`
-      : `Save all ${state.catalog.stats.faceCount} watchfaces (${mb} MB) to switch anywhere without signal.`;
+  const coreMb = ((state.precacheManifest.coreBytes || 0) / (1024 * 1024)).toFixed(1);
+  const allMb = ((state.precacheManifest.totalBytes || 0) / (1024 * 1024)).toFixed(1);
+  const faceCount = state.catalog?.stats?.faceCount || 44;
+  const varCount = state.catalog?.stats?.variantCount || 195;
+
+  if (allReady) {
+    offlineStatusText.textContent = `All ${varCount} colorways (${allMb} MB) saved on your iPhone.`;
+  } else if (coreReady) {
+    offlineStatusText.textContent = `Core ${faceCount} watchfaces (${coreMb} MB) ready offline. Any preset you open caches automatically, or grab all ${varCount} presets (${allMb} MB).`;
+  } else {
+    offlineStatusText.textContent = `Save the core ${faceCount} watchfaces (${coreMb} MB) or all ${varCount} presets (${allMb} MB) to switch anywhere without signal.`;
+  }
 }
 
-async function downloadAllOffline() {
+async function downloadOfflineSet(scope = "core") {
   if (!("caches" in window) || !state.precacheManifest) {
     showToast("Offline caching requires HTTPS.");
     return;
   }
 
-  cacheAllBtn.disabled = true;
-  clearCacheBtn.disabled = true;
+  const assets =
+    scope === "all"
+      ? state.precacheManifest.assets || []
+      : state.precacheManifest.coreAssets || state.precacheManifest.assets || [];
+  const activeBtn = scope === "all" ? cacheAllBtn : cacheCoreBtn;
+  const origLabel = scope === "all" ? "All Presets" : "Download Core";
+
+  if (cacheCoreBtn) cacheCoreBtn.disabled = true;
+  if (cacheAllBtn) cacheAllBtn.disabled = true;
+  if (clearCacheBtn) clearCacheBtn.disabled = true;
   const cache = await caches.open(getAssetCacheName());
-  const assets = state.precacheManifest.assets;
   let done = 0;
 
   try {
@@ -1332,21 +1789,28 @@ async function downloadAllOffline() {
           const pct = Math.round((done / assets.length) * 100);
           offlineProgressFill.style.width = `${pct}%`;
           offlineCountPill.textContent = `${pct}%`;
-          cacheAllBtn.textContent = `Downloading ${pct}%`;
+          if (activeBtn) activeBtn.textContent = `Downloading ${pct}%`;
         }
       }
     };
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
     await refreshOfflineStats();
-    appendLog("ok", `Cached all ${assets.length} files offline.`);
-    showToast("All watchfaces saved offline");
+    appendLog("ok", `Cached ${assets.length} files (${scope}) offline.`);
+    showToast(scope === "all" ? "All 195 presets saved offline" : "Core 44 watchfaces saved offline");
   } catch (err) {
     appendLog("err", `Offline cache error: ${err.message}`);
     showToast(err.message, 4000);
   } finally {
-    cacheAllBtn.disabled = false;
-    clearCacheBtn.disabled = false;
-    cacheAllBtn.textContent = "Download All";
+    if (cacheCoreBtn) {
+      cacheCoreBtn.disabled = false;
+      cacheCoreBtn.textContent = "Download Core";
+    }
+    if (cacheAllBtn) {
+      cacheAllBtn.disabled = false;
+      cacheAllBtn.textContent = "All Presets";
+    }
+    if (clearCacheBtn) clearCacheBtn.disabled = false;
+    if (activeBtn) activeBtn.textContent = origLabel;
   }
 }
 
@@ -1585,6 +2049,20 @@ function wireEvents() {
     });
   }
 
+  for (const id of ["desk-color-save-btn", "sheet-color-save-btn"]) {
+    document.getElementById(id)?.addEventListener("click", saveCustomColorsForCurrent);
+  }
+  for (const id of ["desk-color-reset-btn", "sheet-color-reset-btn"]) {
+    document.getElementById(id)?.addEventListener("click", resetCustomColorsForCurrent);
+  }
+  // Pre-warm base .bin in memory as soon as user opens Customize Colors on mobile
+  document.getElementById("sheet-colors-section")?.addEventListener("toggle", (ev) => {
+    if (ev.target?.open) {
+      const base = getBaseVariant();
+      if (base) fetchVariantBytes(base).catch(() => {});
+    }
+  });
+
   document.getElementById("sheet-close-btn")?.addEventListener("click", () => {
     closeDialogAnimated(faceSheet);
   });
@@ -1597,7 +2075,8 @@ function wireEvents() {
   flashStartBtn?.addEventListener("click", executePendingFlash);
   flashAbortBtn?.addEventListener("click", () => state.flashAbortController?.abort());
 
-  cacheAllBtn?.addEventListener("click", downloadAllOffline);
+  cacheCoreBtn?.addEventListener("click", () => downloadOfflineSet("core"));
+  cacheAllBtn?.addEventListener("click", () => downloadOfflineSet("all"));
   clearCacheBtn?.addEventListener("click", clearOfflineCache);
   document.getElementById("clear-log-btn")?.addEventListener("click", () => {
     state.logLines = [];
@@ -1665,9 +2144,7 @@ async function init() {
       faces.find((f) => f.slug === "california") ||
       faces[0];
     if (initial) {
-      state.selectedFace = initial;
-      state.selectedVariantId = initial.variants[0].id;
-      syncStageAndInspector();
+      selectFace(initial, { openSheetOnMobile: false });
       renderGallery({ animate: true });
     } else {
       renderGallery({ animate: true });
