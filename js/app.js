@@ -1,14 +1,13 @@
 /**
- * N76 Studio — Unified iPhone 16 & Desktop Web App Controller
+ * N76 Studio — Streamlined iPhone 16 & Desktop Controller
  *
- * Mirrors `wf_app.py` (N76 Studio) UX:
- *  - Borderless mini-watch library with `Apple | Custom | All` Apple segmented control
- *  - Desktop (>= 1024px): instant 3-pane Studio Stage + Inspector sync on selection
- *  - iPhone 16 (< 1024px): 3-column borderless Watch Gallery + native bottom-sheet Stage
- *  - Floating Pill Dock (`Live` motion toggle, 350ms `AOD` dim, `0xFB` Hotspots, Favorite)
- *  - Pinned Inspector Footer (`Flash Watch`, `Verify`, `Dry-Run`, collapsible `Activity` drawer)
- *  - Two-state Header Sun/Moon toggle + 3-state Settings System/Light/Dark control
- *  - Full Web Bluetooth flashing (`0xB0`/`0xAF` + CRC-16/MODBUS) & Offline Vault Service Worker
+ * Manages:
+ *  - Simplified Gallery (`All` · `Custom` · `Favorites` + instant Search)
+ *  - Concentric curved-glass mini watch bezels & Hero Stage
+ *  - Floating Liquid Glass navigation bar (`Gallery` · `Watch` · `Offline`)
+ *  - Unified Stage controls (`Live`, `AOD`, `Hotspots`, `Favorite`, Colorways)
+ *  - Client-side `wf_format` validation, zero-BLE dry-run, Web Bluetooth flashing,
+ *    and Offline Vault Service Worker
  */
 
 import { N76BleClient, detectEnvironment } from "./ble_client.js";
@@ -20,7 +19,6 @@ import {
   validateWatchface,
 } from "./wf_format.js";
 
-// Conditionally load popover polyfill ONLY when native Popover API is missing
 if (typeof HTMLElement !== "undefined" && !Object.hasOwn(HTMLElement.prototype, "popover")) {
   import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js").catch(() => {});
 }
@@ -40,8 +38,7 @@ const state = {
   catalog: null,
   precacheManifest: null,
   activeView: "gallery",
-  category: "all", // "apple" | "custom" | "all" (matches wf_app.py cat_segment)
-  kind: "all",     // "all" | "favorites" | "analog" | "digital" | "animated"
+  filter: "all", // "all" | "custom" | "favorites"
   search: "",
   favorites: loadJsonSet(STORAGE_KEYS.favorites),
   lastFlashed: loadJson(STORAGE_KEYS.lastFlashed, null),
@@ -86,11 +83,10 @@ function loadJsonSet(key) {
 }
 
 function formatBytes(bytes) {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${Math.round(bytes / 1024)} KB`;
 }
 
-/** Pick most saturated vibrant swatch for dark-mode ambient glow (matches wf_app.py pick_ambient_glow_color). */
 function pickAmbientGlowColor(swatches) {
   let best = "#0A84FF";
   let bestScore = -1;
@@ -176,7 +172,7 @@ function installDialogEnhancements() {
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
       if (dialog.id === "flash-dialog" && ble.isFlashing) {
-        appendLog("warn", "Use 'Abort Transfer Safely' to stop an active flash.");
+        appendLog("warn", "Use 'Abort Safely' to cancel an active flash.");
         return;
       }
       closeDialogAnimated(dialog);
@@ -223,7 +219,7 @@ function announceSR(message) {
   }
 }
 
-function showToast(message, durationMs = 3400) {
+function showToast(message, durationMs = 3200) {
   if (document.querySelector("dialog[open]")) {
     announceSR(message);
     return;
@@ -251,7 +247,7 @@ function showToast(message, durationMs = 3400) {
   closeBtn.setAttribute("popovertargetaction", "hide");
   closeBtn.setAttribute("aria-label", "Dismiss notification");
   closeBtn.innerHTML =
-    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
   const prevFocus = document.activeElement;
   closeBtn.addEventListener("click", () => {
@@ -299,7 +295,7 @@ function showToast(message, durationMs = 3400) {
 }
 
 // ============================================================================
-// UNIFIED ACTIVITY LOG (Synced across Settings + Desktop Inspector + Mobile Sheet)
+// ACTIVITY LOG
 // ============================================================================
 
 const logElements = [
@@ -333,11 +329,10 @@ function appendLog(level, message, tsOverride) {
 
 function setActivityDrawerOpen(open) {
   state.activityExpanded = open;
-  const pairs = [
+  for (const [btnId, logId] of [
     ["desk-activity-toggle", "desk-activity-log"],
     ["sheet-activity-toggle", "sheet-activity-log"],
-  ];
-  for (const [btnId, logId] of pairs) {
+  ]) {
     const btn = document.getElementById(btnId);
     const log = document.getElementById(logId);
     if (btn) btn.setAttribute("aria-expanded", String(open));
@@ -349,11 +344,10 @@ function setActivityDrawerOpen(open) {
 }
 
 // ============================================================================
-// APPEARANCE: Two-State Header Sun/Moon + 3-State Settings Control
+// APPEARANCE (Two-State Header Toggle + 3-State Settings Control)
 // ============================================================================
 
 const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
-const themeStatusCopy = document.getElementById("theme-status-copy");
 const headerThemeBtn = document.getElementById("header-theme-btn");
 const mqlDark = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -392,26 +386,19 @@ function applyColorScheme(choice) {
     );
   });
 
-  const rendered = getRenderedColorScheme();
   if (headerThemeBtn) {
     headerThemeBtn.setAttribute(
       "aria-label",
-      rendered === "dark" ? "Switch to light mode" : "Switch to dark mode",
+      getRenderedColorScheme() === "dark"
+        ? "Switch to light mode"
+        : "Switch to dark mode",
     );
-  }
-  if (themeStatusCopy) {
-    const sysLabel = mqlDark.matches ? "Dark" : "Light";
-    themeStatusCopy.textContent =
-      choice === "system"
-        ? `Following system appearance (currently ${sysLabel}).`
-        : `Pinned to ${choice === "dark" ? "Dark" : "Light"} mode.`;
   }
 }
 
 function initColorSchemeControls() {
   applyColorScheme(getStoredColorScheme());
 
-  // Header two-state toggle: flips opposite of rendered, reverts to system when matching OS
   headerThemeBtn?.addEventListener("click", () => {
     const target = getRenderedColorScheme() === "dark" ? "light" : "dark";
     const sys = mqlDark.matches ? "dark" : "light";
@@ -438,7 +425,7 @@ function initColorSchemeControls() {
 }
 
 // ============================================================================
-// NAVIGATION
+// NAVIGATION (Floating Liquid Glass Dock + Desktop Header)
 // ============================================================================
 
 function switchView(target) {
@@ -466,35 +453,19 @@ function initNavigation() {
 }
 
 // ============================================================================
-// WATCHFACE LIBRARY RENDERING (Borderless Mini-Watch Silhouettes)
+// GALLERY RENDERING (Concentric Curved-Glass Watch Bezels)
 // ============================================================================
 
 const faceGrid = document.getElementById("face-grid");
-const galleryCountEl = document.getElementById("gallery-count");
 const searchInput = document.getElementById("face-search");
 const searchClearBtn = document.getElementById("face-search-clear");
 
-function updateCategorySegmentLabels() {
-  const faces = state.catalog?.faces || [];
-  const appleN = faces.filter((f) => f.category === "Apple watchOS").length;
-  const customN = faces.filter((f) => f.hasCustom || f.category !== "Apple watchOS").length;
-  const allN = faces.length;
-
-  const labels = {
-    apple: `Apple (${appleN})`,
-    custom: `Custom (${customN})`,
-    all: `All (${allN})`,
-  };
-  document.querySelectorAll("[data-cat]").forEach((btn) => {
-    const key = btn.getAttribute("data-cat");
-    if (key && labels[key]) btn.textContent = labels[key];
-    btn.setAttribute("aria-pressed", String(key === state.category));
-  });
-}
-
-function updateKindChips() {
-  document.querySelectorAll("[data-kind]").forEach((btn) => {
-    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-kind") === state.kind));
+function updateFilterSegment() {
+  document.querySelectorAll("[data-filter]").forEach((btn) => {
+    btn.setAttribute(
+      "aria-pressed",
+      String(btn.getAttribute("data-filter") === state.filter),
+    );
   });
 }
 
@@ -503,18 +474,14 @@ function getFilteredFaces() {
   const q = state.search.trim().toLowerCase();
 
   return faces.filter((f) => {
-    if (state.category === "apple" && f.category !== "Apple watchOS") return false;
-    if (state.category === "custom" && !f.hasCustom && f.category === "Apple watchOS") {
+    if (state.filter === "custom" && !f.hasCustom && f.category === "Apple watchOS") {
       return false;
     }
-
-    if (state.kind === "favorites" && !state.favorites.has(f.slug)) return false;
-    if (state.kind === "analog" && f.kind.toLowerCase() !== "analog") return false;
-    if (state.kind === "digital" && f.kind.toLowerCase() !== "digital") return false;
-    if (state.kind === "animated" && f.kind.toLowerCase() !== "animated") return false;
-
+    if (state.filter === "favorites" && !state.favorites.has(f.slug)) {
+      return false;
+    }
     if (q) {
-      const hay = `${f.name} ${f.slug} ${f.kind} ${f.category} ${f.description}`.toLowerCase();
+      const hay = `${f.name} ${f.slug} ${f.kind} ${f.category}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -524,31 +491,22 @@ function getFilteredFaces() {
 function renderGallery() {
   if (!faceGrid) return;
   const faces = getFilteredFaces();
-  const total = state.catalog?.faces?.length || 0;
-
-  if (galleryCountEl) {
-    galleryCountEl.textContent =
-      faces.length === total ? `${total} faces` : `${faces.length} / ${total} faces`;
-  }
-
   faceGrid.innerHTML = "";
 
   if (faces.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.innerHTML = `<p class="card-title">No matching faces</p>`;
+    empty.innerHTML = `<p class="card-title">No watchfaces found</p>`;
     const resetBtn = document.createElement("button");
     resetBtn.type = "button";
     resetBtn.className = "btn btn--secondary";
     resetBtn.textContent = "Show All";
     resetBtn.addEventListener("click", () => {
       state.search = "";
-      state.category = "all";
-      state.kind = "all";
+      state.filter = "all";
       if (searchInput) searchInput.value = "";
       if (searchClearBtn) searchClearBtn.hidden = true;
-      updateCategorySegmentLabels();
-      updateKindChips();
+      updateFilterSegment();
       renderGallery();
     });
     empty.appendChild(resetBtn);
@@ -565,12 +523,11 @@ function renderGallery() {
 
     const tile = document.createElement("button");
     tile.type = "button";
-    // Defer rendering strictly below initial iPhone 16 fold (first 3 rows = 9 tiles)
     tile.className = idx >= 9 ? "face-tile face-tile--deferred" : "face-tile";
     tile.setAttribute("aria-current", String(isSelected));
     tile.setAttribute(
       "aria-label",
-      `${face.name}${face.hasCustom ? ", saved custom colors" : ""}${isOnWatch ? ", currently on watch" : ""}`,
+      `${face.name}${face.hasCustom ? ", custom colorway" : ""}${isOnWatch ? ", active on watch" : ""}`,
     );
 
     if (isOnWatch || face.hasCustom) {
@@ -582,8 +539,12 @@ function renderGallery() {
       tile.appendChild(dot);
     }
 
+    // Concentric 3-layer hardware-fitted watch bezel (Chassis -> Glass -> Curved Screen)
     const bezel = document.createElement("span");
     bezel.className = "mini-watch-bezel";
+
+    const glass = document.createElement("span");
+    glass.className = "mini-watch-glass";
 
     const screen = document.createElement("span");
     screen.className = "mini-watch-screen";
@@ -601,7 +562,8 @@ function renderGallery() {
     }
 
     screen.appendChild(img);
-    bezel.appendChild(screen);
+    glass.appendChild(screen);
+    bezel.appendChild(glass);
 
     const title = document.createElement("span");
     title.className = "face-tile-title";
@@ -616,7 +578,7 @@ function renderGallery() {
 }
 
 // ============================================================================
-// UNIFIED STAGE & INSPECTOR RENDERING (Desktop 3-Pane + iPhone 16 Bottom Sheet)
+// UNIFIED HERO STAGE & SHEET
 // ============================================================================
 
 const faceSheet = document.getElementById("face-sheet");
@@ -674,7 +636,8 @@ function renderVariantChips(sectionEl, rowEl, face, activeVariant) {
     }
 
     const lbl = document.createElement("span");
-    lbl.textContent = v.label;
+    // Strip verbose "(Saved)" suffix for clean Apple label
+    lbl.textContent = v.label.replace(/\s*\(Saved\)$/i, "").replace("Stock Default", "Default");
 
     btn.append(cluster, lbl);
     btn.addEventListener("click", () => {
@@ -682,30 +645,6 @@ function renderVariantChips(sectionEl, rowEl, face, activeVariant) {
       syncStageAndInspector();
     });
     rowEl.appendChild(btn);
-  }
-}
-
-function renderSpecPills(container, variant) {
-  if (!container) return;
-  container.innerHTML = "";
-  const items = [
-    { cls: "pill pill--ok", text: "240×288 Safe" },
-    { cls: "pill", text: `${variant.components} components` },
-  ];
-  if (variant.screenConfig) {
-    items.push({ cls: "pill", text: `screenConfig ${variant.screenConfig}` });
-  }
-  if (variant.smoothHands) {
-    items.push({ cls: "pill pill--accent", text: "Smooth 0x1E" });
-  }
-  if (variant.gif) {
-    items.push({ cls: "pill pill--accent", text: `${variant.animFps} fps` });
-  }
-  for (const it of items) {
-    const el = document.createElement("span");
-    el.className = it.cls;
-    el.textContent = it.text;
-    container.appendChild(el);
   }
 }
 
@@ -717,19 +656,15 @@ function syncStageAndInspector() {
   const isFav = state.favorites.has(face.slug);
   const useGif = Boolean(variant.gif) && state.showMotion;
   const previewSrc = `./${useGif ? variant.gif : variant.preview}`;
-  const previewAlt = `${face.name} (${variant.label}) watchface preview`;
+  const previewAlt = `${face.name} watchface preview`;
   const glowColor = pickAmbientGlowColor(variant.swatches);
-  const statsText = `${formatBytes(variant.size)} · ~${variant.estSeconds}s`;
-  const subtitle = `${face.category} · ${face.kind}${
-    face.watchosVersion ? ` · watchOS ${face.watchosVersion}` : ""
-  }`;
+  const cleanMeta = `${face.kind} · ${formatBytes(variant.size)} · ~${variant.estSeconds}s`;
   const flashLabel = ble.connected ? "Flash Watch" : "Connect & Flash";
 
-  // Sync both Desktop 3-pane controls & Mobile bottom sheet controls identically
   const targets = [
     {
       title: document.getElementById("desk-stage-title"),
-      subtitle: null,
+      meta: document.getElementById("desk-stage-meta"),
       glow: document.getElementById("desk-ambient-glow"),
       screen: document.getElementById("desk-watch-screen"),
       img: document.getElementById("desk-preview-img"),
@@ -740,14 +675,12 @@ function syncStageAndInspector() {
       favBtn: document.getElementById("desk-fav-btn"),
       varSec: document.getElementById("desk-variant-section"),
       varRow: document.getElementById("desk-variant-row"),
-      specPills: document.getElementById("desk-spec-pills"),
       desc: document.getElementById("desk-description"),
       flashBtn: document.getElementById("desk-flash-btn"),
-      statsText: document.getElementById("desk-stats-text"),
     },
     {
       title: document.getElementById("sheet-title"),
-      subtitle: document.getElementById("sheet-subtitle"),
+      meta: document.getElementById("sheet-meta"),
       glow: document.getElementById("sheet-ambient-glow"),
       screen: document.getElementById("sheet-watch-screen"),
       img: document.getElementById("sheet-preview-img"),
@@ -758,16 +691,14 @@ function syncStageAndInspector() {
       favBtn: document.getElementById("sheet-fav-btn"),
       varSec: document.getElementById("sheet-variant-section"),
       varRow: document.getElementById("sheet-variant-row"),
-      specPills: document.getElementById("sheet-spec-pills"),
-      desc: document.getElementById("sheet-description"),
+      desc: null,
       flashBtn: document.getElementById("sheet-flash-btn"),
-      statsText: document.getElementById("sheet-stats-text"),
     },
   ];
 
   for (const t of targets) {
     if (t.title) t.title.textContent = face.name;
-    if (t.subtitle) t.subtitle.textContent = subtitle;
+    if (t.meta) t.meta.textContent = cleanMeta;
     if (t.glow) t.glow.style.setProperty("--stage-glow-color", glowColor);
     if (t.screen) t.screen.dataset.aod = String(state.aodEnabled);
     if (t.img) {
@@ -788,7 +719,7 @@ function syncStageAndInspector() {
       const n = face.hotspots?.length || 0;
       t.hotspotsBtn.hidden = n === 0;
       t.hotspotsBtn.setAttribute("aria-pressed", String(state.showHotspots));
-      t.hotspotsBtn.textContent = n > 0 ? `Hotspots (${n})` : "Hotspots";
+      t.hotspotsBtn.textContent = "Hotspots";
     }
     if (t.favBtn) {
       t.favBtn.setAttribute("aria-pressed", String(isFav));
@@ -796,10 +727,8 @@ function syncStageAndInspector() {
     }
 
     renderVariantChips(t.varSec, t.varRow, face, variant);
-    renderSpecPills(t.specPills, variant);
     if (t.desc) t.desc.textContent = face.description || "";
     if (t.flashBtn) t.flashBtn.textContent = flashLabel;
-    if (t.statsText) t.statsText.textContent = statsText;
   }
 }
 
@@ -852,7 +781,7 @@ async function runVerifyCurrent() {
   if (!face || !variant) return;
 
   setActivityDrawerOpen(true);
-  appendLog("info", `Verifying ${face.name} (${variant.label})…`);
+  appendLog("info", `Verifying ${face.name}…`);
   try {
     const bytes = await fetchVariantBytes(variant);
     const wf = parseWatchface(bytes);
@@ -861,14 +790,12 @@ async function runVerifyCurrent() {
     if (check.valid) {
       appendLog(
         "ok",
-        `VERIFY PASS: ${check.summary.background} · ${check.summary.components} components · trailer ${
-          check.summary.screenConfigHex || "none"
-        } · ${bytes.byteLength.toLocaleString()} B`,
+        `VERIFY PASS: ${check.summary.background} · ${check.summary.components} components · ${bytes.byteLength.toLocaleString()} B`,
       );
-      showToast(`Verified ${face.name} — safe for N76 Pro Max`);
+      showToast(`Verified ${face.name}`);
     } else {
       appendLog("err", `VERIFY BLOCKED: ${check.errors.join(" ")}`);
-      showToast(`Validation blocked: ${check.errors[0]}`, 5000);
+      showToast(`Blocked: ${check.errors[0]}`, 4500);
     }
   } catch (err) {
     setStatusDots(false);
@@ -882,7 +809,7 @@ async function runDryRunCurrent() {
   if (!face || !variant) return;
 
   setActivityDrawerOpen(true);
-  appendLog("info", `Dry-run (zero BLE) for ${face.name} (${variant.label})…`);
+  appendLog("info", `Dry-run for ${face.name}…`);
   try {
     const bytes = await fetchVariantBytes(variant);
     const wf = parseWatchface(bytes);
@@ -892,11 +819,7 @@ async function runDryRunCurrent() {
 
     appendLog(
       check.valid ? "ok" : "err",
-      `DRY-RUN ${check.valid ? "PASS" : "FAIL"}: ${plan.payloadBytes.toLocaleString()} B · ${
-        plan.blockCount
-      } blocks · ${plan.totalFrames} frames (${plan.frameDataBytes}B) · ${
-        plan.totalBleWrites
-      } BLE writes`,
+      `DRY-RUN ${check.valid ? "PASS" : "FAIL"}: ${plan.blockCount} blocks · ${plan.totalFrames} frames (${plan.frameDataBytes}B) · ${plan.totalBleWrites} writes`,
     );
     for (const s of plan.samples) {
       appendLog(
@@ -904,7 +827,7 @@ async function runDryRunCurrent() {
         `  Block ${s.blockIndex}/${s.totalBlocks - 1} CRC=${s.crcHex} HDR=${s.headerHex}`,
       );
     }
-    showToast(`Dry-run passed (${plan.blockCount} blocks, 0 bytes sent)`);
+    showToast(`Dry-run passed (${plan.blockCount} blocks)`);
   } catch (err) {
     setStatusDots(false);
     appendLog("err", `Dry-run error: ${err.message}`);
@@ -926,7 +849,7 @@ async function startFlashFromCurrent(triggerBtn) {
     }
     await prepareFlashFlow({
       title: face.name,
-      variantLabel: variant.label,
+      variantLabel: variant.label.replace(/\s*\(Saved\)$/i, ""),
       slug: face.slug,
       variantId: variant.id,
       bytes,
@@ -984,28 +907,26 @@ async function prepareFlashFlow({ title, variantLabel, slug, variantId, bytes })
 
   state.pendingFlash = { title, variantLabel, slug, variantId, bytes, validation };
 
-  flashTitle.textContent = "Confirm Watchface Flash";
-  flashConfirmSummary.textContent = `${title} (${variantLabel}) · ${formatBytes(
+  flashTitle.textContent = title;
+  flashConfirmSummary.textContent = `${variantLabel} · ${formatBytes(
     bytes.byteLength,
-  )} · ${plan.blockCount} blocks (${state.bleSettings.frameData}B / ${
-    state.bleSettings.frameDelayMs
-  }ms)`;
+  )} · ${plan.blockCount} blocks`;
   flashProbeOnly.checked = false;
 
   if (validation.valid) {
     flashValidationBox.dataset.state = "ok";
     flashValidationBox.innerHTML = `
-      <strong>Safety Checks Passed</strong>
-      <span>${validation.summary.background} · Trailer ${
+      <strong>Verified for N76 Pro Max</strong>
+      <span>${validation.summary.background} · Safe trailer ${
         validation.summary.screenConfigHex || "none"
-      } · Palette bounds verified.</span>
+      }</span>
     `;
     flashStartBtn.disabled = false;
     flashStartBtn.textContent = ble.connected ? "Flash Watch" : "Connect & Flash";
   } else {
     flashValidationBox.dataset.state = "error";
     flashValidationBox.innerHTML = `
-      <strong>Safety Validation Blocked Flash</strong>
+      <strong>Safety Check Blocked Flash</strong>
       <span>${validation.errors.join(" ")}</span>
     `;
     flashStartBtn.disabled = true;
@@ -1030,7 +951,7 @@ async function executePendingFlash() {
     flashStartBtn.textContent = "Connect & Flash";
     flashValidationBox.dataset.state = "error";
     flashValidationBox.innerHTML = `
-      <strong>Bluetooth Connection Failed</strong>
+      <strong>Connection Failed</strong>
       <span>${err.message}</span>
     `;
     appendLog("err", err.message);
@@ -1040,8 +961,8 @@ async function executePendingFlash() {
   const probeOnly = flashProbeOnly.checked;
   state.flashAbortController = new AbortController();
 
-  flashTitle.textContent = probeOnly ? "Probing Block 0…" : `Flashing ${job.title}`;
-  flashProgressStatus.textContent = "Sending START handshake (AB 00 04 FF 87 80 01)…";
+  flashTitle.textContent = probeOnly ? "Probing Block 0" : `Flashing ${job.title}`;
+  flashProgressStatus.textContent = "Starting upload…";
   flashProgressFill.style.width = "0%";
   flashProgressFill.dataset.complete = "false";
   flashStatPct.textContent = "0%";
@@ -1062,30 +983,26 @@ async function executePendingFlash() {
         flashStatBlocks.textContent = `${p.block}/${p.totalBlocks}`;
         flashStatSpeed.textContent = `${p.kbps.toFixed(1)} KB/s`;
         flashProgressStatus.textContent = p.done
-          ? "Final ACK received · Sending STOP…"
-          : `Block ${p.block} of ${p.totalBlocks} · CRC ${p.crcHex}${
-              p.etaSec > 0.8 ? ` · ~${Math.ceil(p.etaSec)}s left` : ""
-            }`;
+          ? "Finishing…"
+          : p.etaSec > 0.8
+            ? `About ${Math.ceil(p.etaSec)}s remaining`
+            : "Almost done…";
       },
     });
 
-    flashTitle.textContent = probeOnly ? "Block-0 Probe Passed" : "Watchface Flashed";
+    flashTitle.textContent = probeOnly ? "Probe Passed" : "Flashed";
     flashResultBox.dataset.state = "ok";
     if (probeOnly) {
       flashResultBox.innerHTML = `
-        <strong>0xB0 Handshake Verified</strong>
-        <span>Watch ACKed block 0 in ${result.elapsedSec.toFixed(
-          1,
-        )}s and exited cleanly via STOP.</span>
+        <strong>Block-0 ACK Verified</strong>
+        <span>Completed in ${result.elapsedSec.toFixed(1)}s. Watchface was not overwritten.</span>
       `;
     } else {
       flashResultBox.innerHTML = `
-        <strong>Upload Complete (${formatBytes(result.totalBytes)} in ${result.elapsedSec.toFixed(
+        <strong>${job.title} Sent</strong>
+        <span>${formatBytes(result.totalBytes)} in ${result.elapsedSec.toFixed(
           1,
-        )}s)</strong>
-        <span>${result.kbps.toFixed(1)} KB/s (${result.totalRetries} retries). Wait ~15 seconds while your N76 Pro Max applies <strong>${
-          job.title
-        }</strong>.</span>
+        )}s. Wait ~15s while your watch applies it.</span>
       `;
       if (job.slug) {
         state.lastFlashed = {
@@ -1102,10 +1019,10 @@ async function executePendingFlash() {
     setFlashPhase("result");
   } catch (err) {
     const isAbort = err?.name === "AbortError";
-    flashTitle.textContent = isAbort ? "Transfer Aborted" : "Flash Failed";
+    flashTitle.textContent = isAbort ? "Stopped" : "Flash Failed";
     flashResultBox.dataset.state = "error";
     flashResultBox.innerHTML = `
-      <strong>${isAbort ? "Safely Stopped" : "Transfer Interrupted"}</strong>
+      <strong>${isAbort ? "Transfer Stopped" : "Transfer Interrupted"}</strong>
       <span>${err.message}</span>
     `;
     setFlashPhase("result");
@@ -1130,13 +1047,13 @@ const importFlashBtn = document.getElementById("import-flash-btn");
 async function handleImportedFile(file) {
   if (!file) return;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  importTitle.textContent = file.name;
-  importSubtitle.textContent = `${bytes.byteLength.toLocaleString()} bytes`;
+  importTitle.textContent = file.name.replace(/\.bin$/i, "");
+  importSubtitle.textContent = formatBytes(bytes.byteLength);
 
   try {
     const wf = parseWatchface(bytes);
     const validation = validateWatchface(wf);
-    const hotspots = extractHotspots(wf);
+    extractHotspots(wf);
     renderBinPreviewToCanvas(wf, importCanvas);
 
     state.importedBin = { name: file.name, bytes, validation };
@@ -1144,31 +1061,31 @@ async function handleImportedFile(file) {
     if (validation.valid) {
       importValidationBox.dataset.state = "ok";
       importValidationBox.innerHTML = `
-        <strong>Valid 240×288 Wearfit Watchface</strong>
-        <span>${validation.summary.background} · ${validation.summary.components} components · ${
-          hotspots.length
-        } hotspots · screenConfig ${validation.summary.screenConfigHex || "none"}</span>
+        <strong>Valid 240×288 Watchface</strong>
+        <span>${validation.summary.components} components · trailer ${
+          validation.summary.screenConfigHex || "none"
+        }</span>
       `;
       importFlashBtn.disabled = false;
-      appendLog("ok", `Imported valid .bin: ${file.name} (${formatBytes(bytes.byteLength)})`);
+      appendLog("ok", `Imported valid .bin: ${file.name}`);
     } else {
       importValidationBox.dataset.state = "error";
       importValidationBox.innerHTML = `
-        <strong>Unsafe .bin — Flash Blocked</strong>
+        <strong>Unsafe .bin — Blocked</strong>
         <span>${validation.errors.join(" ")}</span>
       `;
       importFlashBtn.disabled = true;
-      appendLog("err", `Blocked unsafe .bin ${file.name}: ${validation.errors.join(" ")}`);
+      appendLog("err", `Blocked ${file.name}: ${validation.errors.join(" ")}`);
     }
   } catch (err) {
     state.importedBin = null;
     importValidationBox.dataset.state = "error";
     importValidationBox.innerHTML = `
-      <strong>Not a Valid Wearfit .bin File</strong>
+      <strong>Invalid .bin File</strong>
       <span>${err.message}</span>
     `;
     importFlashBtn.disabled = true;
-    appendLog("err", `Parse error for ${file.name}: ${err.message}`);
+    appendLog("err", `Parse error: ${err.message}`);
   }
 
   importDialog.showModal();
@@ -1180,11 +1097,9 @@ async function handleImportedFile(file) {
 
 const headerBleBtn = document.getElementById("header-ble-btn");
 const headerBleLabel = document.getElementById("header-ble-label");
-const watchStatusCopy = document.getElementById("watch-status-copy");
 const watchConnBadge = document.getElementById("watch-conn-badge");
 const metricBattery = document.getElementById("metric-battery");
 const metricFirmware = document.getElementById("metric-firmware");
-const metricScreen = document.getElementById("metric-screen");
 const metricLastFace = document.getElementById("metric-last-face");
 const watchConnectBtn = document.getElementById("watch-connect-btn");
 const watchConnectNusBtn = document.getElementById("watch-connect-nus-btn");
@@ -1203,36 +1118,27 @@ function updateTelemetryUI() {
 
   if (ble.isFlashing) {
     headerBleBtn.dataset.state = "flashing";
-    headerBleLabel.textContent = "Flashing…";
+    headerBleLabel.textContent = "Flashing";
   } else if (connected) {
     headerBleBtn.dataset.state = "connected";
     headerBleLabel.textContent =
-      t.batteryPercent !== null ? `N76 · ${t.batteryPercent}%` : "Connected";
+      t.batteryPercent !== null ? `${t.batteryPercent}%` : "Connected";
   } else {
     headerBleBtn.dataset.state = "disconnected";
     headerBleLabel.textContent = "Connect";
   }
 
   watchConnBadge.textContent = connected ? "Connected" : "Offline";
-  watchConnBadge.className = connected ? "pill pill--ok" : "pill";
-  watchStatusCopy.textContent = connected
-    ? `Connected to ${t.deviceName || "N76 ProMax"} via Nordic UART Service`
-    : env.isSafariWithoutBle
-      ? "Open this site in Bluefy on iPhone to connect over BLE"
-      : "Not connected · Tap Connect to scan over BLE";
+  watchConnBadge.dataset.ok = String(connected);
 
   metricBattery.textContent =
     t.batteryPercent !== null
       ? `${t.batteryPercent}%${t.batteryState === "Charging" ? " ⚡" : ""}`
       : "—";
   metricFirmware.textContent = t.firmware || "—";
-  metricScreen.textContent = t.screenConfigHex
-    ? `240×288 (${t.screenConfigHex})`
-    : "240×288";
   metricLastFace.textContent = state.lastFlashed?.name || "None";
 
   watchConnectBtn.hidden = connected;
-  watchConnectNusBtn.hidden = connected;
   watchDisconnectBtn.hidden = !connected;
 
   for (const btn of cmdButtons) {
@@ -1245,19 +1151,17 @@ function updateTelemetryUI() {
 async function triggerConnect(mode = "auto") {
   try {
     watchConnectBtn.disabled = true;
-    watchConnectNusBtn.disabled = true;
+    if (watchConnectNusBtn) watchConnectNusBtn.disabled = true;
     await ble.connect({ mode });
     showToast(`Connected to ${ble.telemetry.deviceName || "N76 ProMax"}`);
   } catch (err) {
     if (err?.name !== "NotFoundError") {
       appendLog("err", err.message);
-      showToast(err.message, 5000);
-    } else {
-      appendLog("info", "BLE device picker cancelled.");
+      showToast(err.message, 4500);
     }
   } finally {
     watchConnectBtn.disabled = false;
-    watchConnectNusBtn.disabled = false;
+    if (watchConnectNusBtn) watchConnectNusBtn.disabled = false;
     updateTelemetryUI();
   }
 }
@@ -1269,7 +1173,6 @@ async function triggerConnect(mode = "auto") {
 const offlineCountPill = document.getElementById("offline-count-pill");
 const offlineStatusText = document.getElementById("offline-status-text");
 const offlineProgressFill = document.getElementById("offline-progress-fill");
-const galleryOfflineBadge = document.getElementById("gallery-offline-badge");
 const cacheAllBtn = document.getElementById("cache-all-btn");
 const clearCacheBtn = document.getElementById("clear-cache-btn");
 
@@ -1280,7 +1183,7 @@ function getAssetCacheName() {
 
 async function refreshOfflineStats() {
   if (!("caches" in window) || !state.precacheManifest) {
-    if (offlineCountPill) offlineCountPill.textContent = "Cache off";
+    if (offlineCountPill) offlineCountPill.textContent = "Unavailable";
     return;
   }
   const cache = await caches.open(getAssetCacheName());
@@ -1290,25 +1193,21 @@ async function refreshOfflineStats() {
   const pct = total > 0 ? Math.min(100, Math.round((cachedCount / total) * 100)) : 0;
 
   offlineCountPill.textContent =
-    cachedCount >= total ? "100% Offline" : `${cachedCount}/${total} cached`;
-  offlineCountPill.className =
-    cachedCount >= total ? "pill pill--ok" : "pill pill--accent";
+    cachedCount >= total ? "Ready Offline" : `${pct}% cached`;
+  offlineCountPill.dataset.ok = String(cachedCount >= total);
   offlineProgressFill.style.width = `${pct}%`;
   offlineProgressFill.dataset.complete = String(cachedCount >= total);
 
   const mb = (state.precacheManifest.totalBytes / (1024 * 1024)).toFixed(1);
-  if (cachedCount >= total) {
-    offlineStatusText.textContent = `All ${state.catalog.stats.faceCount} watchfaces (${mb} MB) are cached locally on this device.`;
-    galleryOfflineBadge.textContent = "100% offline";
-  } else {
-    offlineStatusText.textContent = `${cachedCount} of ${total} asset files cached (${mb} MB total for full offline vault).`;
-    galleryOfflineBadge.textContent = `${pct}% cached`;
-  }
+  offlineStatusText.textContent =
+    cachedCount >= total
+      ? `All ${state.catalog.stats.faceCount} watchfaces (${mb} MB) saved on your iPhone.`
+      : `Save all ${state.catalog.stats.faceCount} watchfaces (${mb} MB) to switch anywhere without signal.`;
 }
 
 async function downloadAllOffline() {
   if (!("caches" in window) || !state.precacheManifest) {
-    showToast("Offline caching requires an HTTPS connection.");
+    showToast("Offline caching requires HTTPS.");
     return;
   }
 
@@ -1334,22 +1233,22 @@ async function downloadAllOffline() {
         if (done % 4 === 0 || done === assets.length) {
           const pct = Math.round((done / assets.length) * 100);
           offlineProgressFill.style.width = `${pct}%`;
-          offlineCountPill.textContent = `${done}/${assets.length}`;
-          cacheAllBtn.textContent = `Caching… ${pct}%`;
+          offlineCountPill.textContent = `${pct}%`;
+          cacheAllBtn.textContent = `Downloading ${pct}%`;
         }
       }
     };
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
     await refreshOfflineStats();
-    appendLog("ok", `Cached all ${assets.length} watchface assets for offline use.`);
-    showToast("All 44 watchfaces cached offline!");
+    appendLog("ok", `Cached all ${assets.length} files offline.`);
+    showToast("All watchfaces saved offline");
   } catch (err) {
     appendLog("err", `Offline cache error: ${err.message}`);
-    showToast(`Offline cache failed: ${err.message}`, 4500);
+    showToast(err.message, 4000);
   } finally {
     cacheAllBtn.disabled = false;
     clearCacheBtn.disabled = false;
-    cacheAllBtn.textContent = "Download All for Offline";
+    cacheAllBtn.textContent = "Download All";
   }
 }
 
@@ -1362,18 +1261,14 @@ async function clearOfflineCache() {
     }
   }
   await refreshOfflineStats();
-  appendLog("info", "Cleared offline watchface cache.");
-  showToast("Offline cache cleared.");
+  showToast("Offline cache cleared");
 }
 
 async function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
   try {
     await navigator.serviceWorker.register("./sw.js");
-    appendLog("ok", "Service Worker registered (offline shell active).");
-  } catch (err) {
-    appendLog("warn", `Service Worker skipped: ${err.message}`);
-  }
+  } catch {}
 }
 
 // ============================================================================
@@ -1388,7 +1283,6 @@ function initBleTuning() {
     frameSel.addEventListener("change", () => {
       state.bleSettings.frameData = Number(frameSel.value);
       saveJson(STORAGE_KEYS.bleSettings, state.bleSettings);
-      appendLog("info", `BLE frame payload set to ${state.bleSettings.frameData} B.`);
     });
   }
   if (delaySel) {
@@ -1396,13 +1290,11 @@ function initBleTuning() {
     delaySel.addEventListener("change", () => {
       state.bleSettings.frameDelayMs = Number(delaySel.value);
       saveJson(STORAGE_KEYS.bleSettings, state.bleSettings);
-      appendLog("info", `BLE frame delay set to ${state.bleSettings.frameDelayMs} ms.`);
     });
   }
 }
 
 function wireEvents() {
-  // Search, Apple segmented category control, & kind filter chips
   searchInput?.addEventListener("input", () => {
     state.search = searchInput.value;
     if (searchClearBtn) searchClearBtn.hidden = state.search.length === 0;
@@ -1417,23 +1309,14 @@ function wireEvents() {
     renderGallery();
   });
 
-  document.querySelectorAll("[data-cat]").forEach((btn) => {
+  document.querySelectorAll("[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.category = btn.getAttribute("data-cat") || "all";
-      updateCategorySegmentLabels();
+      state.filter = btn.getAttribute("data-filter") || "all";
+      updateFilterSegment();
       renderGallery();
     });
   });
 
-  document.querySelectorAll("[data-kind]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.kind = btn.getAttribute("data-kind") || "all";
-      updateKindChips();
-      renderGallery();
-    });
-  });
-
-  // Safari banner
   const banner = document.getElementById("safari-ble-banner");
   if (env.isSafariWithoutBle && banner) {
     banner.hidden = false;
@@ -1444,25 +1327,23 @@ function wireEvents() {
   document.getElementById("copy-url-btn")?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      showToast("URL copied — paste into Bluefy to flash over BLE.");
+      showToast("Link copied — paste into Bluefy");
     } catch {
-      showToast("Copy the address bar URL and open it in Bluefy.");
+      showToast("Copy the URL and open in Bluefy");
     }
   });
 
-  // Header BLE pill
   headerBleBtn?.addEventListener("click", () => {
     if (ble.connected) {
       switchView("watch");
     } else if (env.isSafariWithoutBle) {
       switchView("watch");
-      showToast("Open this page in Bluefy to connect over BLE.");
+      showToast("Open in Bluefy for Bluetooth");
     } else {
       triggerConnect("auto");
     }
   });
 
-  // Watch utilities
   watchConnectBtn?.addEventListener("click", () => triggerConnect("auto"));
   watchConnectNusBtn?.addEventListener("click", () => triggerConnect("nus"));
   watchDisconnectBtn?.addEventListener("click", () => ble.disconnect());
@@ -1470,7 +1351,7 @@ function wireEvents() {
   document.getElementById("cmd-time-btn")?.addEventListener("click", async () => {
     try {
       await ble.syncTime();
-      showToast("Watch time synced.");
+      showToast("Time synced");
     } catch (e) {
       showToast(e.message, 4000);
     }
@@ -1479,7 +1360,7 @@ function wireEvents() {
   document.getElementById("cmd-battery-btn")?.addEventListener("click", async () => {
     try {
       await ble.requestBattery();
-      showToast("Battery level requested.");
+      showToast("Checking battery…");
     } catch (e) {
       showToast(e.message, 4000);
     }
@@ -1488,7 +1369,7 @@ function wireEvents() {
   document.getElementById("cmd-find-btn")?.addEventListener("click", async () => {
     try {
       await ble.findWatch();
-      showToast("Sent Find Watch vibration.");
+      showToast("Pinging watch");
     } catch (e) {
       showToast(e.message, 4000);
     }
@@ -1497,7 +1378,7 @@ function wireEvents() {
   document.getElementById("cmd-info-btn")?.addEventListener("click", async () => {
     try {
       await ble.requestInfo();
-      showToast("Requested firmware & display info.");
+      showToast("Checking watch info…");
     } catch (e) {
       showToast(e.message, 4000);
     }
@@ -1509,13 +1390,12 @@ function wireEvents() {
     const msg = input?.value.trim() || "iPhone BLE OK";
     try {
       await ble.sendNotification(msg, "message");
-      showToast(`Sent alert: "${msg}"`);
+      showToast("Alert sent");
     } catch (err) {
       showToast(err.message, 4000);
     }
   });
 
-  // Custom .bin import
   document.getElementById("import-bin-btn")?.addEventListener("click", () => {
     importInput.value = "";
     importInput.click();
@@ -1540,7 +1420,6 @@ function wireEvents() {
     });
   });
 
-  // Unified Pill Dock & Inspector Footer buttons (Desktop + Mobile Sheet)
   for (const id of ["desk-motion-btn", "sheet-motion-btn"]) {
     document.getElementById(id)?.addEventListener("click", () => {
       state.showMotion = !state.showMotion;
@@ -1582,7 +1461,6 @@ function wireEvents() {
     closeDialogAnimated(faceSheet);
   });
 
-  // Flash modal buttons
   flashCloseX?.addEventListener("click", () => {
     if (!ble.isFlashing) closeDialogAnimated(flashDialog);
   });
@@ -1591,7 +1469,6 @@ function wireEvents() {
   flashStartBtn?.addEventListener("click", executePendingFlash);
   flashAbortBtn?.addEventListener("click", () => state.flashAbortController?.abort());
 
-  // Offline vault & log clear
   cacheAllBtn?.addEventListener("click", downloadAllOffline);
   clearCacheBtn?.addEventListener("click", clearOfflineCache);
   document.getElementById("clear-log-btn")?.addEventListener("click", () => {
@@ -1601,14 +1478,12 @@ function wireEvents() {
     }
   });
 
-  // Close mobile sheet gracefully if user resizes/rotates up to desktop 3-pane
   DESKTOP_MQ.addEventListener("change", (ev) => {
     if (ev.matches && faceSheet.open) {
       faceSheet.close();
     }
   });
 
-  // BLE stream
   ble.subscribe((ev) => {
     if (ev.type === "log") {
       appendLog(ev.detail.level, ev.detail.message, ev.detail.ts);
@@ -1632,7 +1507,7 @@ async function init() {
 
   appendLog(
     "info",
-    `Runtime: ${env.isIOS ? "iOS" : "Desktop"} · WebBLE=${env.hasWebBluetooth} · Secure=${env.isSecureContext} · Frame=${state.bleSettings.frameData}B/${state.bleSettings.frameDelayMs}ms`,
+    `${env.isIOS ? "iOS" : "Desktop"} · WebBLE=${env.hasWebBluetooth} · Frame=${state.bleSettings.frameData}B/${state.bleSettings.frameDelayMs}ms`,
   );
 
   try {
@@ -1646,10 +1521,8 @@ async function init() {
       state.precacheManifest = await preRes.json();
     }
 
-    updateCategorySegmentLabels();
-    updateKindChips();
+    updateFilterSegment();
 
-    // Pre-select first face (preferring California or first saved custom) for instant Desktop 3-pane preview
     const faces = state.catalog.faces || [];
     const initial =
       faces.find((f) => f.slug === state.lastFlashed?.slug) ||
@@ -1666,7 +1539,7 @@ async function init() {
   } catch (err) {
     appendLog("err", `Startup failed: ${err.message}`);
     if (faceGrid) {
-      faceGrid.innerHTML = `<div class="empty-state"><p class="card-title">Failed to load watchface catalog</p><p class="muted-note">${err.message}</p></div>`;
+      faceGrid.innerHTML = `<div class="empty-state"><p class="card-title">Could not load watchfaces</p><p class="muted-note">${err.message}</p></div>`;
     }
   }
 }
