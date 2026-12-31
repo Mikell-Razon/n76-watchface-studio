@@ -1,6 +1,6 @@
 {
-  "version": "febf54b0b9",
-  "generatedAt": "2026-12-31T04:35:19+00:00",
+  "version": "92f7f78c56",
+  "generatedAt": "2026-12-31T11:06:47+00:00",
   "device": {
     "name": "N76 ProMax",
     "width": 240,
@@ -9,13 +9,13 @@
     "estBytesPerSec": 8600
   },
   "stats": {
-    "faceCount": 44,
+    "faceCount": 45,
     "customFaceCount": 10,
-    "variantCount": 195,
-    "presetCount": 151,
-    "coreAssetBytes": 8198700,
-    "totalBinBytes": 28020002,
-    "totalAssetBytes": 37168651
+    "variantCount": 200,
+    "presetCount": 155,
+    "coreAssetBytes": 8399883,
+    "totalBinBytes": 28668708,
+    "totalAssetBytes": 38225052
   },
   "faces": [
     {
@@ -11180,6 +11180,242 @@
     },
     {
       "index": 43,
+      "slug": "girlfriend_portrait",
+      "name": "Girlfriend Portrait",
+      "category": "Custom",
+      "kind": "Digital",
+      "watchosVersion": null,
+      "description": "Custom 240x288 portrait watchface featuring clean time, date, and battery percent framed above the subject with a soft atmospheric sky scrim and 5 colorways",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 12,
+          "y": 10,
+          "w": 216,
+          "h": 92
+        }
+      ],
+      "themeColors": [
+        {
+          "key": "time",
+          "label": "Time Color",
+          "default": "#FFFFFF"
+        },
+        {
+          "key": "weekday",
+          "label": "Weekday Accent",
+          "default": "#FDE68A"
+        },
+        {
+          "key": "date",
+          "label": "Date Color",
+          "default": "#F8FAFC"
+        },
+        {
+          "key": "battery",
+          "label": "Battery Percent",
+          "default": "#F8FAFC"
+        }
+      ],
+      "compTokens": [
+        {
+          "c": [
+            1,
+            2
+          ],
+          "t": [
+            "weekday"
+          ]
+        },
+        {
+          "c": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "t": [
+            "date"
+          ]
+        },
+        {
+          "c": [
+            8,
+            9,
+            10,
+            11
+          ],
+          "t": [
+            "battery"
+          ]
+        },
+        {
+          "c": [
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "t": [
+            "time"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Sunlight White",
+          "bin": "assets/faces/girlfriend_portrait.bin",
+          "preview": "assets/faces/girlfriend_portrait.png",
+          "gif": null,
+          "size": 129746,
+          "components": 18,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 16,
+          "sha256": "6aea228bd1f9",
+          "swatches": [
+            "#FFFFFF",
+            "#FDE68A",
+            "#F8FAFC"
+          ],
+          "colors": {
+            "time": "#FFFFFF",
+            "weekday": "#FDE68A",
+            "date": "#F8FAFC",
+            "battery": "#F8FAFC"
+          },
+          "saved": false,
+          "preset": true,
+          "warnings": []
+        },
+        {
+          "id": "blush_rose",
+          "label": "Blush Rose",
+          "bin": "assets/faces/girlfriend_portrait__blush_rose.bin",
+          "preview": "assets/faces/girlfriend_portrait__blush_rose.png",
+          "gif": null,
+          "size": 129748,
+          "components": 18,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 16,
+          "sha256": "73fa038f03e1",
+          "swatches": [
+            "#FFF1F2",
+            "#FDA4AF",
+            "#FFE4E6"
+          ],
+          "colors": {
+            "time": "#FFF1F2",
+            "weekday": "#FDA4AF",
+            "date": "#FFE4E6",
+            "battery": "#FFE4E6"
+          },
+          "saved": false,
+          "preset": true,
+          "warnings": []
+        },
+        {
+          "id": "sky_blue",
+          "label": "Sky Blue",
+          "bin": "assets/faces/girlfriend_portrait__sky_blue.bin",
+          "preview": "assets/faces/girlfriend_portrait__sky_blue.png",
+          "gif": null,
+          "size": 129744,
+          "components": 18,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 16,
+          "sha256": "3c154be88236",
+          "swatches": [
+            "#FFFFFF",
+            "#7DD3FC",
+            "#E0F2FE"
+          ],
+          "colors": {
+            "time": "#FFFFFF",
+            "weekday": "#7DD3FC",
+            "date": "#E0F2FE",
+            "battery": "#E0F2FE"
+          },
+          "saved": false,
+          "preset": true,
+          "warnings": []
+        },
+        {
+          "id": "warm_cream",
+          "label": "Warm Cream",
+          "bin": "assets/faces/girlfriend_portrait__warm_cream.bin",
+          "preview": "assets/faces/girlfriend_portrait__warm_cream.png",
+          "gif": null,
+          "size": 129734,
+          "components": 18,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 16,
+          "sha256": "8c34d981d189",
+          "swatches": [
+            "#FEF9C3",
+            "#FBBF24",
+            "#FEF3C7"
+          ],
+          "colors": {
+            "time": "#FEF9C3",
+            "weekday": "#FBBF24",
+            "date": "#FEF3C7",
+            "battery": "#FEF3C7"
+          },
+          "saved": false,
+          "preset": true,
+          "warnings": []
+        },
+        {
+          "id": "mint_fresh",
+          "label": "Mint Fresh",
+          "bin": "assets/faces/girlfriend_portrait__mint_fresh.bin",
+          "preview": "assets/faces/girlfriend_portrait__mint_fresh.png",
+          "gif": null,
+          "size": 129734,
+          "components": 18,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 16,
+          "sha256": "06ab589ec0fa",
+          "swatches": [
+            "#FFFFFF",
+            "#6EE7B7",
+            "#ECFDF5",
+            "#A7F3D0"
+          ],
+          "colors": {
+            "time": "#FFFFFF",
+            "weekday": "#6EE7B7",
+            "date": "#ECFDF5",
+            "battery": "#A7F3D0"
+          },
+          "saved": false,
+          "preset": true,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 44,
       "slug": "minimal_dashboard",
       "name": "Minimal Digital Dashboard",
       "category": "Custom",
@@ -11251,7 +11487,7 @@
       ]
     },
     {
-      "index": 44,
+      "index": 45,
       "slug": "neon_animated",
       "name": "Neon Pulse Animated",
       "category": "Custom",

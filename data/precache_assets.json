@@ -1,7 +1,7 @@
 {
-  "version": "febf54b0b9",
-  "coreCount": 112,
-  "coreBytes": 8198700,
+  "version": "92f7f78c56",
+  "coreCount": 114,
+  "coreBytes": 8399883,
   "coreAssets": [
     {
       "url": "assets/faces/activity_analog.bin",
@@ -539,6 +539,16 @@
       "kind": "png"
     },
     {
+      "url": "assets/faces/girlfriend_portrait.bin",
+      "size": 129746,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait.png",
+      "size": 71437,
+      "kind": "png"
+    },
+    {
       "url": "assets/faces/minimal_dashboard.bin",
       "size": 115043,
       "kind": "bin"
@@ -564,8 +574,8 @@
       "kind": "gif"
     }
   ],
-  "totalCount": 497,
-  "totalBytes": 37168651,
+  "totalCount": 507,
+  "totalBytes": 38225052,
   "assets": [
     {
       "url": "assets/faces/activity_analog.bin",
@@ -3025,6 +3035,56 @@
     {
       "url": "assets/faces/chronograph_analog.png",
       "size": 24602,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait.bin",
+      "size": 129746,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait.png",
+      "size": 71437,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait__blush_rose.bin",
+      "size": 129748,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait__blush_rose.png",
+      "size": 84101,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait__sky_blue.bin",
+      "size": 129744,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait__sky_blue.png",
+      "size": 84105,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait__warm_cream.bin",
+      "size": 129734,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait__warm_cream.png",
+      "size": 83996,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait__mint_fresh.bin",
+      "size": 129734,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/girlfriend_portrait__mint_fresh.png",
+      "size": 84056,
       "kind": "png"
     },
     {
