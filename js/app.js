@@ -1,13 +1,14 @@
 /**
- * N76 Studio — iPhone 16 Web App Controller
+ * N76 Studio — Unified iPhone 16 & Desktop Web App Controller
  *
- * Manages:
- *  - Watchface catalog rendering (44 faces + saved custom color variants)
- *  - Search, category/kind/favorites filtering, active watchface tracking
- *  - Native <dialog> sheets with Safari closedby & top-layer exit animation fallbacks
- *  - BLE connection, telemetry, quick watch commands, custom .bin file import
- *  - Offline Service Worker vault download with live cache progress
- *  - 3-state color-scheme preference synced to <meta name="color-scheme">
+ * Mirrors `wf_app.py` (N76 Studio) UX:
+ *  - Borderless mini-watch library with `Apple | Custom | All` Apple segmented control
+ *  - Desktop (>= 1024px): instant 3-pane Studio Stage + Inspector sync on selection
+ *  - iPhone 16 (< 1024px): 3-column borderless Watch Gallery + native bottom-sheet Stage
+ *  - Floating Pill Dock (`Live` motion toggle, 350ms `AOD` dim, `0xFB` Hotspots, Favorite)
+ *  - Pinned Inspector Footer (`Flash Watch`, `Verify`, `Dry-Run`, collapsible `Activity` drawer)
+ *  - Two-state Header Sun/Moon toggle + 3-state Settings System/Light/Dark control
+ *  - Full Web Bluetooth flashing (`0xB0`/`0xAF` + CRC-16/MODBUS) & Offline Vault Service Worker
  */
 
 import { N76BleClient, detectEnvironment } from "./ble_client.js";
@@ -31,6 +32,7 @@ const STORAGE_KEYS = Object.freeze({
   colorScheme: "color-scheme",
 });
 
+const DESKTOP_MQ = window.matchMedia("(min-width: 1024px)");
 const env = detectEnvironment();
 const ble = new N76BleClient();
 
@@ -38,7 +40,8 @@ const state = {
   catalog: null,
   precacheManifest: null,
   activeView: "gallery",
-  filter: "all",
+  category: "all", // "apple" | "custom" | "all" (matches wf_app.py cat_segment)
+  kind: "all",     // "all" | "favorites" | "analog" | "digital" | "animated"
   search: "",
   favorites: loadJsonSet(STORAGE_KEYS.favorites),
   lastFlashed: loadJson(STORAGE_KEYS.lastFlashed, null),
@@ -49,10 +52,12 @@ const state = {
   selectedFace: null,
   selectedVariantId: null,
   showMotion: true,
+  aodEnabled: false,
   showHotspots: false,
-  pendingFlash: null, // { title, variantLabel, slug, variantId, bytes, validation }
+  activityExpanded: false,
+  pendingFlash: null,
   flashAbortController: null,
-  importedBin: null, // { name, bytes, validation }
+  importedBin: null,
   logLines: [],
 };
 
@@ -72,9 +77,7 @@ function loadJson(key, fallback) {
 function saveJson(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
-  } catch {
-    // Ignore private-mode storage quotas
-  }
+  } catch {}
 }
 
 function loadJsonSet(key) {
@@ -87,8 +90,29 @@ function formatBytes(bytes) {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
+/** Pick most saturated vibrant swatch for dark-mode ambient glow (matches wf_app.py pick_ambient_glow_color). */
+function pickAmbientGlowColor(swatches) {
+  let best = "#0A84FF";
+  let bestScore = -1;
+  for (const hex of swatches || []) {
+    if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) continue;
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const mx = Math.max(r, g, b);
+    const mn = Math.min(r, g, b);
+    const sat = mx === 0 ? 0 : (mx - mn) / mx;
+    const score = sat * 0.75 + mx * 0.25;
+    if (sat > 0.22 && mx > 0.3 && score > bestScore) {
+      bestScore = score;
+      best = hex;
+    }
+  }
+  return best;
+}
+
 // ============================================================================
-// TOP-LAYER DIALOG EXIT ANIMATION & SAFARI closedby FALLBACKS
+// TOP-LAYER DIALOG ANIMATION & SAFARI closedby FALLBACKS
 // ============================================================================
 
 let supportsDisplayTransition;
@@ -115,7 +139,6 @@ function supportsTopLayerExit() {
   return Boolean(window.CSS?.supports?.("overlay", "auto")) && canTransitionDisplay();
 }
 
-/** @param {HTMLDialogElement} dialog */
 async function closeDialogAnimated(dialog, returnValue = "") {
   if (!dialog.open) return;
   if (!supportsTopLayerExit()) {
@@ -145,23 +168,20 @@ function installDialogEnhancements() {
   };
 
   for (const dialog of document.querySelectorAll("dialog")) {
-    // Always reset returnValue on close so stale values never leak
     dialog.addEventListener("close", () => {
       dialog.removeAttribute("data-closing");
       dialog.returnValue = "";
     });
 
-    // Route Esc / cancel through animated exit (and block Esc during active flash)
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
       if (dialog.id === "flash-dialog" && ble.isFlashing) {
-        appendLog("warn", "Use 'Abort Transfer Safely' to cancel an active flash.");
+        appendLog("warn", "Use 'Abort Transfer Safely' to stop an active flash.");
         return;
       }
       closeDialogAnimated(dialog);
     });
 
-    // Safari fallback for closedby="any" light dismiss
     if (
       !("closedBy" in HTMLDialogElement.prototype) &&
       dialog.getAttribute("closedby") === "any"
@@ -193,9 +213,7 @@ function announceSR(message) {
     try {
       document.ariaNotify(message);
       return;
-    } catch {
-      // Fallback to live region
-    }
+    } catch {}
   }
   if (srAnnouncer) {
     srAnnouncer.textContent = "";
@@ -205,8 +223,7 @@ function announceSR(message) {
   }
 }
 
-function showToast(message, durationMs = 3600) {
-  // Never surface background toasts while a modal dialog is open
+function showToast(message, durationMs = 3400) {
   if (document.querySelector("dialog[open]")) {
     announceSR(message);
     return;
@@ -215,7 +232,6 @@ function showToast(message, durationMs = 3600) {
   announceSR(message);
   if (!toastRegion) return;
 
-  // Clear previous toast to avoid overlap on small iPhone 16 screen
   clearTimeout(activeToastTimer);
   toastRegion.innerHTML = "";
 
@@ -235,7 +251,7 @@ function showToast(message, durationMs = 3600) {
   closeBtn.setAttribute("popovertargetaction", "hide");
   closeBtn.setAttribute("aria-label", "Dismiss notification");
   closeBtn.innerHTML =
-    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
   const prevFocus = document.activeElement;
   closeBtn.addEventListener("click", () => {
@@ -283,10 +299,14 @@ function showToast(message, durationMs = 3600) {
 }
 
 // ============================================================================
-// ACTIVITY LOG
+// UNIFIED ACTIVITY LOG (Synced across Settings + Desktop Inspector + Mobile Sheet)
 // ============================================================================
 
-const logEl = document.getElementById("ble-activity-log");
+const logElements = [
+  document.getElementById("ble-activity-log"),
+  document.getElementById("desk-activity-log"),
+  document.getElementById("sheet-activity-log"),
+];
 
 function appendLog(level, message, tsOverride) {
   const ts =
@@ -302,18 +322,39 @@ function appendLog(level, message, tsOverride) {
   if (state.logLines.length > 250) {
     state.logLines.splice(0, state.logLines.length - 250);
   }
-  if (logEl) {
-    logEl.textContent = state.logLines.join("\n");
-    logEl.scrollTop = logEl.scrollHeight;
+  const text = state.logLines.join("\n");
+  for (const el of logElements) {
+    if (el) {
+      el.textContent = text;
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+}
+
+function setActivityDrawerOpen(open) {
+  state.activityExpanded = open;
+  const pairs = [
+    ["desk-activity-toggle", "desk-activity-log"],
+    ["sheet-activity-toggle", "sheet-activity-log"],
+  ];
+  for (const [btnId, logId] of pairs) {
+    const btn = document.getElementById(btnId);
+    const log = document.getElementById(logId);
+    if (btn) btn.setAttribute("aria-expanded", String(open));
+    if (log) {
+      log.hidden = !open;
+      if (open) log.scrollTop = log.scrollHeight;
+    }
   }
 }
 
 // ============================================================================
-// APPEARANCE / 3-STATE COLOR SCHEME (System / Light / Dark)
+// APPEARANCE: Two-State Header Sun/Moon + 3-State Settings Control
 // ============================================================================
 
 const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
 const themeStatusCopy = document.getElementById("theme-status-copy");
+const headerThemeBtn = document.getElementById("header-theme-btn");
 const mqlDark = window.matchMedia("(prefers-color-scheme: dark)");
 
 function getStoredColorScheme() {
@@ -323,6 +364,12 @@ function getStoredColorScheme() {
   } catch {
     return "system";
   }
+}
+
+function getRenderedColorScheme() {
+  const stored = getStoredColorScheme();
+  if (stored === "light" || stored === "dark") return stored;
+  return mqlDark.matches ? "dark" : "light";
 }
 
 function applyColorScheme(choice) {
@@ -345,23 +392,35 @@ function applyColorScheme(choice) {
     );
   });
 
+  const rendered = getRenderedColorScheme();
+  if (headerThemeBtn) {
+    headerThemeBtn.setAttribute(
+      "aria-label",
+      rendered === "dark" ? "Switch to light mode" : "Switch to dark mode",
+    );
+  }
   if (themeStatusCopy) {
     const sysLabel = mqlDark.matches ? "Dark" : "Light";
-    if (choice === "system") {
-      themeStatusCopy.textContent = `Following iPhone system appearance (currently ${sysLabel}).`;
-    } else {
-      themeStatusCopy.textContent = `Pinned to ${choice === "dark" ? "Dark" : "Light"} mode.`;
-    }
+    themeStatusCopy.textContent =
+      choice === "system"
+        ? `Following system appearance (currently ${sysLabel}).`
+        : `Pinned to ${choice === "dark" ? "Dark" : "Light"} mode.`;
   }
 }
 
 function initColorSchemeControls() {
   applyColorScheme(getStoredColorScheme());
 
+  // Header two-state toggle: flips opposite of rendered, reverts to system when matching OS
+  headerThemeBtn?.addEventListener("click", () => {
+    const target = getRenderedColorScheme() === "dark" ? "light" : "dark";
+    const sys = mqlDark.matches ? "dark" : "light";
+    applyColorScheme(target === sys ? "system" : target);
+  });
+
   document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const choice = btn.getAttribute("data-theme-choice") || "system";
-      applyColorScheme(choice);
+      applyColorScheme(btn.getAttribute("data-theme-choice") || "system");
     });
   });
 
@@ -379,7 +438,7 @@ function initColorSchemeControls() {
 }
 
 // ============================================================================
-// NAVIGATION (iPhone Bottom Tab Bar + Desktop Header Segmented Nav)
+// NAVIGATION
 // ============================================================================
 
 function switchView(target) {
@@ -407,7 +466,7 @@ function initNavigation() {
 }
 
 // ============================================================================
-// WATCHFACE GALLERY RENDERING & FILTERING
+// WATCHFACE LIBRARY RENDERING (Borderless Mini-Watch Silhouettes)
 // ============================================================================
 
 const faceGrid = document.getElementById("face-grid");
@@ -415,15 +474,44 @@ const galleryCountEl = document.getElementById("gallery-count");
 const searchInput = document.getElementById("face-search");
 const searchClearBtn = document.getElementById("face-search-clear");
 
+function updateCategorySegmentLabels() {
+  const faces = state.catalog?.faces || [];
+  const appleN = faces.filter((f) => f.category === "Apple watchOS").length;
+  const customN = faces.filter((f) => f.hasCustom || f.category !== "Apple watchOS").length;
+  const allN = faces.length;
+
+  const labels = {
+    apple: `Apple (${appleN})`,
+    custom: `Custom (${customN})`,
+    all: `All (${allN})`,
+  };
+  document.querySelectorAll("[data-cat]").forEach((btn) => {
+    const key = btn.getAttribute("data-cat");
+    if (key && labels[key]) btn.textContent = labels[key];
+    btn.setAttribute("aria-pressed", String(key === state.category));
+  });
+}
+
+function updateKindChips() {
+  document.querySelectorAll("[data-kind]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-kind") === state.kind));
+  });
+}
+
 function getFilteredFaces() {
   const faces = state.catalog?.faces || [];
   const q = state.search.trim().toLowerCase();
+
   return faces.filter((f) => {
-    if (state.filter === "custom" && !f.hasCustom) return false;
-    if (state.filter === "favorites" && !state.favorites.has(f.slug)) return false;
-    if (state.filter === "analog" && f.kind.toLowerCase() !== "analog") return false;
-    if (state.filter === "digital" && f.kind.toLowerCase() !== "digital") return false;
-    if (state.filter === "animated" && f.kind.toLowerCase() !== "animated") return false;
+    if (state.category === "apple" && f.category !== "Apple watchOS") return false;
+    if (state.category === "custom" && !f.hasCustom && f.category === "Apple watchOS") {
+      return false;
+    }
+
+    if (state.kind === "favorites" && !state.favorites.has(f.slug)) return false;
+    if (state.kind === "analog" && f.kind.toLowerCase() !== "analog") return false;
+    if (state.kind === "digital" && f.kind.toLowerCase() !== "digital") return false;
+    if (state.kind === "animated" && f.kind.toLowerCase() !== "animated") return false;
 
     if (q) {
       const hay = `${f.name} ${f.slug} ${f.kind} ${f.category} ${f.description}`.toLowerCase();
@@ -433,12 +521,6 @@ function getFilteredFaces() {
   });
 }
 
-function createHeartSvg(filled) {
-  return filled
-    ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
-    : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.5 12.57 12 20l-7.5-7.43A5 5 0 1 1 12 6.01a5 5 0 1 1 7.5 6.56z"/></svg>';
-}
-
 function renderGallery() {
   if (!faceGrid) return;
   const faces = getFilteredFaces();
@@ -446,9 +528,7 @@ function renderGallery() {
 
   if (galleryCountEl) {
     galleryCountEl.textContent =
-      faces.length === total
-        ? `${total} watchfaces · ${state.catalog?.stats?.customFaceCount || 0} custom`
-        : `Showing ${faces.length} of ${total} watchfaces`;
+      faces.length === total ? `${total} faces` : `${faces.length} / ${total} faces`;
   }
 
   faceGrid.innerHTML = "";
@@ -456,20 +536,19 @@ function renderGallery() {
   if (faces.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.innerHTML = `
-      <p class="card-title">No matching watchfaces</p>
-      <p class="card-subtitle">Try clearing your search or switching filter chips.</p>
-    `;
+    empty.innerHTML = `<p class="card-title">No matching faces</p>`;
     const resetBtn = document.createElement("button");
     resetBtn.type = "button";
     resetBtn.className = "btn btn--secondary";
-    resetBtn.textContent = "Show All Watchfaces";
+    resetBtn.textContent = "Show All";
     resetBtn.addEventListener("click", () => {
       state.search = "";
-      state.filter = "all";
+      state.category = "all";
+      state.kind = "all";
       if (searchInput) searchInput.value = "";
       if (searchClearBtn) searchClearBtn.hidden = true;
-      updateFilterChips();
+      updateCategorySegmentLabels();
+      updateKindChips();
       renderGallery();
     });
     empty.appendChild(resetBtn);
@@ -481,163 +560,66 @@ function renderGallery() {
 
   faces.forEach((face, idx) => {
     const primaryVariant = face.variants[0];
-    const isFav = state.favorites.has(face.slug);
+    const isSelected = state.selectedFace?.slug === face.slug;
     const isOnWatch = state.lastFlashed?.slug === face.slug;
 
-    const card = document.createElement("article");
-    // Only apply content-visibility: auto to cards strictly below the initial iPhone 16 fold
-    card.className = idx >= 4 ? "face-card face-card--deferred" : "face-card";
-
-    // Favorite button positioned independently (never nested inside main trigger button)
-    const favBtn = document.createElement("button");
-    favBtn.type = "button";
-    favBtn.className = "fav-float-btn";
-    favBtn.setAttribute("aria-pressed", String(isFav));
-    favBtn.setAttribute(
+    const tile = document.createElement("button");
+    tile.type = "button";
+    // Defer rendering strictly below initial iPhone 16 fold (first 3 rows = 9 tiles)
+    tile.className = idx >= 9 ? "face-tile face-tile--deferred" : "face-tile";
+    tile.setAttribute("aria-current", String(isSelected));
+    tile.setAttribute(
       "aria-label",
-      isFav ? `Remove ${face.name} from favorites` : `Add ${face.name} to favorites`,
+      `${face.name}${face.hasCustom ? ", saved custom colors" : ""}${isOnWatch ? ", currently on watch" : ""}`,
     );
-    favBtn.innerHTML = createHeartSvg(isFav);
-    favBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleFavorite(face.slug);
-    });
 
-    const trigger = document.createElement("button");
-    trigger.type = "button";
-    trigger.className = "face-card-trigger";
-    trigger.setAttribute("aria-label", `Inspect and flash ${face.name} watchface`);
-    trigger.addEventListener("click", () => openFaceSheet(face));
-
-    const topRow = document.createElement("div");
-    topRow.className = "face-card-top";
-
-    const badges = document.createElement("div");
-    badges.className = "card-badges";
-    if (isOnWatch) {
-      const b = document.createElement("span");
-      b.className = "pill pill--success";
-      b.textContent = "On Watch";
-      badges.appendChild(b);
-    } else if (face.hasCustom) {
-      const b = document.createElement("span");
-      b.className = "pill pill--accent";
-      b.textContent = "Custom";
-      badges.appendChild(b);
-    } else if (primaryVariant.gif) {
-      const b = document.createElement("span");
-      b.className = "pill pill--info";
-      b.textContent = "Live";
-      badges.appendChild(b);
-    } else {
-      const b = document.createElement("span");
-      b.className = "pill pill--muted";
-      b.textContent = face.kind;
-      badges.appendChild(b);
+    if (isOnWatch || face.hasCustom) {
+      const dot = document.createElement("span");
+      dot.className = isOnWatch
+        ? "tile-indicator-dot tile-indicator-dot--onwatch"
+        : "tile-indicator-dot";
+      dot.setAttribute("aria-hidden", "true");
+      tile.appendChild(dot);
     }
 
-    topRow.append(badges, favBtn);
+    const bezel = document.createElement("span");
+    bezel.className = "mini-watch-bezel";
 
-    const stage = document.createElement("div");
-    stage.className = "watch-mini-stage";
-
-    const bezel = document.createElement("div");
-    bezel.className = "watch-bezel";
-
-    const screen = document.createElement("div");
-    screen.className = "watch-screen";
+    const screen = document.createElement("span");
+    screen.className = "mini-watch-screen";
 
     const img = document.createElement("img");
     img.src = `./${primaryVariant.preview}`;
-    img.alt = `${face.name} ${primaryVariant.label} watchface preview`;
+    img.alt = "";
     img.width = 240;
     img.height = 288;
     img.decoding = "async";
-    // Elevate first 2 visible LCP cards; lazy-load strictly below-the-fold cards alone (no fetchpriority=low)
     if (idx < 2) {
       img.setAttribute("fetchpriority", "high");
-    } else if (idx >= 4) {
+    } else if (idx >= 9) {
       img.loading = "lazy";
     }
 
     screen.appendChild(img);
     bezel.appendChild(screen);
-    stage.append(bezel);
 
-    const meta = document.createElement("div");
-    meta.className = "face-card-meta";
-
-    const title = document.createElement("h3");
-    title.className = "face-card-title";
+    const title = document.createElement("span");
+    title.className = "face-tile-title";
     title.textContent = face.name;
 
-    const sub = document.createElement("div");
-    sub.className = "face-card-sub";
-
-    const statsSpan = document.createElement("span");
-    statsSpan.textContent = `${formatBytes(primaryVariant.size)} · ~${primaryVariant.estSeconds}s`;
-
-    const swatchRow = document.createElement("span");
-    swatchRow.className = "swatch-row";
-    swatchRow.setAttribute("aria-hidden", "true");
-    for (const hex of (primaryVariant.swatches || []).slice(0, 3)) {
-      const dot = document.createElement("span");
-      dot.className = "swatch-dot";
-      dot.style.backgroundColor = hex;
-      swatchRow.appendChild(dot);
-    }
-
-    sub.append(statsSpan, swatchRow);
-    meta.append(title, sub);
-    trigger.append(stage, meta);
-
-    card.append(topRow, trigger);
-    frag.appendChild(card);
+    tile.append(bezel, title);
+    tile.addEventListener("click", () => selectFace(face, { openSheetOnMobile: true }));
+    frag.appendChild(tile);
   });
 
   faceGrid.appendChild(frag);
 }
 
-function updateFilterChips() {
-  document.querySelectorAll(".filter-chip").forEach((chip) => {
-    chip.setAttribute(
-      "aria-pressed",
-      String(chip.getAttribute("data-filter") === state.filter),
-    );
-  });
-}
-
-function toggleFavorite(slug) {
-  if (state.favorites.has(slug)) {
-    state.favorites.delete(slug);
-  } else {
-    state.favorites.add(slug);
-  }
-  saveJson(STORAGE_KEYS.favorites, [...state.favorites]);
-  renderGallery();
-  if (state.selectedFace?.slug === slug) {
-    updateSheetFavButton();
-  }
-}
-
 // ============================================================================
-// WATCHFACE DETAIL SHEET (#face-sheet)
+// UNIFIED STAGE & INSPECTOR RENDERING (Desktop 3-Pane + iPhone 16 Bottom Sheet)
 // ============================================================================
 
 const faceSheet = document.getElementById("face-sheet");
-const sheetTitle = document.getElementById("sheet-title");
-const sheetSubtitle = document.getElementById("sheet-subtitle");
-const sheetPreviewImg = document.getElementById("sheet-preview-img");
-const sheetHotspotLayer = document.getElementById("sheet-hotspot-layer");
-const sheetMotionBtn = document.getElementById("sheet-motion-btn");
-const sheetHotspotsBtn = document.getElementById("sheet-hotspots-btn");
-const sheetFavBtn = document.getElementById("sheet-fav-btn");
-const sheetVariantSwitcher = document.getElementById("sheet-variant-switcher");
-const sheetSpecPills = document.getElementById("sheet-spec-pills");
-const sheetDescription = document.getElementById("sheet-description");
-const sheetDryRunDetails = document.getElementById("sheet-dryrun-details");
-const sheetDryRunOutput = document.getElementById("sheet-dryrun-output");
-const sheetFlashBtn = document.getElementById("sheet-flash-btn");
 
 function getSelectedVariant() {
   if (!state.selectedFace) return null;
@@ -647,144 +629,205 @@ function getSelectedVariant() {
   );
 }
 
-function updateSheetFavButton() {
-  if (!state.selectedFace || !sheetFavBtn) return;
-  const isFav = state.favorites.has(state.selectedFace.slug);
-  sheetFavBtn.setAttribute("aria-pressed", String(isFav));
-  sheetFavBtn.textContent = isFav ? "Favorited" : "Favorite";
+function renderHotspotBoxes(container, hotspots) {
+  if (!container) return;
+  container.innerHTML = "";
+  for (const hs of hotspots || []) {
+    const box = document.createElement("div");
+    box.className = "hotspot-box";
+    box.style.left = `${(hs.x / 240) * 100}%`;
+    box.style.top = `${(hs.y / 288) * 100}%`;
+    box.style.width = `${(hs.w / 240) * 100}%`;
+    box.style.height = `${(hs.h / 288) * 100}%`;
+
+    const tag = document.createElement("span");
+    tag.className = "hotspot-tag";
+    tag.textContent = hs.label;
+    box.appendChild(tag);
+    container.appendChild(box);
+  }
+  container.hidden = !state.showHotspots || !(hotspots && hotspots.length > 0);
 }
 
-function renderSheetContent() {
+function renderVariantChips(sectionEl, rowEl, face, activeVariant) {
+  if (!sectionEl || !rowEl) return;
+  if (face.variants.length <= 1) {
+    sectionEl.hidden = true;
+    return;
+  }
+  sectionEl.hidden = false;
+  rowEl.innerHTML = "";
+  for (const v of face.variants) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "preset-chip";
+    btn.setAttribute("aria-pressed", String(v.id === activeVariant.id));
+
+    const cluster = document.createElement("span");
+    cluster.className = "swatch-cluster";
+    cluster.setAttribute("aria-hidden", "true");
+    for (const hex of (v.swatches || []).slice(0, 4)) {
+      const dot = document.createElement("span");
+      dot.className = "swatch-dot";
+      dot.style.backgroundColor = hex;
+      cluster.appendChild(dot);
+    }
+
+    const lbl = document.createElement("span");
+    lbl.textContent = v.label;
+
+    btn.append(cluster, lbl);
+    btn.addEventListener("click", () => {
+      state.selectedVariantId = v.id;
+      syncStageAndInspector();
+    });
+    rowEl.appendChild(btn);
+  }
+}
+
+function renderSpecPills(container, variant) {
+  if (!container) return;
+  container.innerHTML = "";
+  const items = [
+    { cls: "pill pill--ok", text: "240×288 Safe" },
+    { cls: "pill", text: `${variant.components} components` },
+  ];
+  if (variant.screenConfig) {
+    items.push({ cls: "pill", text: `screenConfig ${variant.screenConfig}` });
+  }
+  if (variant.smoothHands) {
+    items.push({ cls: "pill pill--accent", text: "Smooth 0x1E" });
+  }
+  if (variant.gif) {
+    items.push({ cls: "pill pill--accent", text: `${variant.animFps} fps` });
+  }
+  for (const it of items) {
+    const el = document.createElement("span");
+    el.className = it.cls;
+    el.textContent = it.text;
+    container.appendChild(el);
+  }
+}
+
+function syncStageAndInspector() {
   const face = state.selectedFace;
   const variant = getSelectedVariant();
   if (!face || !variant) return;
 
-  sheetTitle.textContent = face.name;
-  sheetSubtitle.textContent = `${face.category} · ${face.kind}${
+  const isFav = state.favorites.has(face.slug);
+  const useGif = Boolean(variant.gif) && state.showMotion;
+  const previewSrc = `./${useGif ? variant.gif : variant.preview}`;
+  const previewAlt = `${face.name} (${variant.label}) watchface preview`;
+  const glowColor = pickAmbientGlowColor(variant.swatches);
+  const statsText = `${formatBytes(variant.size)} · ~${variant.estSeconds}s`;
+  const subtitle = `${face.category} · ${face.kind}${
     face.watchosVersion ? ` · watchOS ${face.watchosVersion}` : ""
   }`;
+  const flashLabel = ble.connected ? "Flash Watch" : "Connect & Flash";
 
-  const useGif = Boolean(variant.gif) && state.showMotion;
-  sheetPreviewImg.src = `./${useGif ? variant.gif : variant.preview}`;
-  sheetPreviewImg.alt = `${face.name} (${variant.label}) watchface preview`;
-
-  // Motion toggle
-  if (variant.gif) {
-    sheetMotionBtn.hidden = false;
-    sheetMotionBtn.setAttribute("aria-pressed", String(state.showMotion));
-    sheetMotionBtn.textContent = state.showMotion
-      ? `Animated (${variant.animFps} fps)`
-      : "Static Frame";
-  } else {
-    sheetMotionBtn.hidden = true;
-  }
-
-  // Hotspot overlay toggle
-  if (face.hotspots && face.hotspots.length > 0) {
-    sheetHotspotsBtn.hidden = false;
-    sheetHotspotsBtn.setAttribute("aria-pressed", String(state.showHotspots));
-    sheetHotspotsBtn.textContent = state.showHotspots
-      ? `Hide Hotspots (${face.hotspots.length})`
-      : `Hotspots (${face.hotspots.length})`;
-
-    sheetHotspotLayer.innerHTML = "";
-    for (const hs of face.hotspots) {
-      const box = document.createElement("div");
-      box.className = "hotspot-box";
-      box.style.left = `${(hs.x / 240) * 100}%`;
-      box.style.top = `${(hs.y / 288) * 100}%`;
-      box.style.width = `${(hs.w / 240) * 100}%`;
-      box.style.height = `${(hs.h / 288) * 100}%`;
-
-      const tag = document.createElement("span");
-      tag.className = "hotspot-tag";
-      tag.textContent = hs.label;
-      box.appendChild(tag);
-      sheetHotspotLayer.appendChild(box);
-    }
-    sheetHotspotLayer.hidden = !state.showHotspots;
-  } else {
-    sheetHotspotsBtn.hidden = true;
-    sheetHotspotLayer.hidden = true;
-  }
-
-  updateSheetFavButton();
-
-  // Variant switcher (Saved Custom vs Stock Default)
-  if (face.variants.length > 1) {
-    sheetVariantSwitcher.hidden = false;
-    sheetVariantSwitcher.innerHTML = "";
-    for (const v of face.variants) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "variant-btn";
-      btn.setAttribute("aria-pressed", String(v.id === variant.id));
-
-      const name = document.createElement("span");
-      name.className = "variant-name";
-      name.textContent = v.label;
-
-      const swatches = document.createElement("span");
-      swatches.className = "swatch-row";
-      swatches.setAttribute("aria-hidden", "true");
-      for (const hex of v.swatches || []) {
-        const dot = document.createElement("span");
-        dot.className = "swatch-dot";
-        dot.style.backgroundColor = hex;
-        swatches.appendChild(dot);
-      }
-
-      btn.append(name, swatches);
-      btn.addEventListener("click", () => {
-        state.selectedVariantId = v.id;
-        sheetDryRunOutput.hidden = true;
-        renderSheetContent();
-      });
-      sheetVariantSwitcher.appendChild(btn);
-    }
-  } else {
-    sheetVariantSwitcher.hidden = true;
-  }
-
-  // Spec pills
-  const pills = [
-    { cls: "pill--success", text: "240×288 Verified" },
-    { cls: "pill--muted", text: formatBytes(variant.size) },
-    { cls: "pill--muted", text: `~${variant.estSeconds}s BLE` },
-    { cls: "pill--muted", text: `${variant.components} components` },
+  // Sync both Desktop 3-pane controls & Mobile bottom sheet controls identically
+  const targets = [
+    {
+      title: document.getElementById("desk-stage-title"),
+      subtitle: null,
+      glow: document.getElementById("desk-ambient-glow"),
+      screen: document.getElementById("desk-watch-screen"),
+      img: document.getElementById("desk-preview-img"),
+      hotspotsLayer: document.getElementById("desk-hotspot-layer"),
+      motionBtn: document.getElementById("desk-motion-btn"),
+      aodBtn: document.getElementById("desk-aod-btn"),
+      hotspotsBtn: document.getElementById("desk-hotspots-btn"),
+      favBtn: document.getElementById("desk-fav-btn"),
+      varSec: document.getElementById("desk-variant-section"),
+      varRow: document.getElementById("desk-variant-row"),
+      specPills: document.getElementById("desk-spec-pills"),
+      desc: document.getElementById("desk-description"),
+      flashBtn: document.getElementById("desk-flash-btn"),
+      statsText: document.getElementById("desk-stats-text"),
+    },
+    {
+      title: document.getElementById("sheet-title"),
+      subtitle: document.getElementById("sheet-subtitle"),
+      glow: document.getElementById("sheet-ambient-glow"),
+      screen: document.getElementById("sheet-watch-screen"),
+      img: document.getElementById("sheet-preview-img"),
+      hotspotsLayer: document.getElementById("sheet-hotspot-layer"),
+      motionBtn: document.getElementById("sheet-motion-btn"),
+      aodBtn: document.getElementById("sheet-aod-btn"),
+      hotspotsBtn: document.getElementById("sheet-hotspots-btn"),
+      favBtn: document.getElementById("sheet-fav-btn"),
+      varSec: document.getElementById("sheet-variant-section"),
+      varRow: document.getElementById("sheet-variant-row"),
+      specPills: document.getElementById("sheet-spec-pills"),
+      desc: document.getElementById("sheet-description"),
+      flashBtn: document.getElementById("sheet-flash-btn"),
+      statsText: document.getElementById("sheet-stats-text"),
+    },
   ];
-  if (variant.screenConfig) {
-    pills.push({ cls: "pill--muted", text: `screenConfig ${variant.screenConfig}` });
-  }
-  if (variant.smoothHands) {
-    pills.push({ cls: "pill--info", text: "Smooth 0x1E Sweep" });
-  }
-  sheetSpecPills.innerHTML = "";
-  for (const p of pills) {
-    const el = document.createElement("span");
-    el.className = `pill ${p.cls}`;
-    el.textContent = p.text;
-    sheetSpecPills.appendChild(el);
-  }
 
-  sheetDescription.textContent = face.description || "";
-  sheetFlashBtn.textContent = ble.connected
-    ? `Flash "${face.name}" to N76 Pro Max`
-    : `Connect & Flash "${face.name}"`;
+  for (const t of targets) {
+    if (t.title) t.title.textContent = face.name;
+    if (t.subtitle) t.subtitle.textContent = subtitle;
+    if (t.glow) t.glow.style.setProperty("--stage-glow-color", glowColor);
+    if (t.screen) t.screen.dataset.aod = String(state.aodEnabled);
+    if (t.img) {
+      t.img.src = previewSrc;
+      t.img.alt = previewAlt;
+    }
+    renderHotspotBoxes(t.hotspotsLayer, face.hotspots);
+
+    if (t.motionBtn) {
+      t.motionBtn.hidden = !variant.gif;
+      t.motionBtn.setAttribute("aria-pressed", String(state.showMotion));
+      t.motionBtn.textContent = state.showMotion ? "Live" : "Still";
+    }
+    if (t.aodBtn) {
+      t.aodBtn.setAttribute("aria-pressed", String(state.aodEnabled));
+    }
+    if (t.hotspotsBtn) {
+      const n = face.hotspots?.length || 0;
+      t.hotspotsBtn.hidden = n === 0;
+      t.hotspotsBtn.setAttribute("aria-pressed", String(state.showHotspots));
+      t.hotspotsBtn.textContent = n > 0 ? `Hotspots (${n})` : "Hotspots";
+    }
+    if (t.favBtn) {
+      t.favBtn.setAttribute("aria-pressed", String(isFav));
+      t.favBtn.textContent = isFav ? "Favorited" : "Favorite";
+    }
+
+    renderVariantChips(t.varSec, t.varRow, face, variant);
+    renderSpecPills(t.specPills, variant);
+    if (t.desc) t.desc.textContent = face.description || "";
+    if (t.flashBtn) t.flashBtn.textContent = flashLabel;
+    if (t.statsText) t.statsText.textContent = statsText;
+  }
 }
 
-function openFaceSheet(face) {
+function selectFace(face, { openSheetOnMobile = false } = {}) {
   state.selectedFace = face;
   state.selectedVariantId = face.variants[0].id;
   state.showMotion = true;
+  state.aodEnabled = false;
   state.showHotspots = false;
-  if (sheetDryRunDetails) sheetDryRunDetails.open = false;
-  if (sheetDryRunOutput) {
-    sheetDryRunOutput.hidden = true;
-    sheetDryRunOutput.textContent = "";
+  syncStageAndInspector();
+  renderGallery();
+
+  if (openSheetOnMobile && !DESKTOP_MQ.matches && !faceSheet.open) {
+    faceSheet.showModal();
   }
-  renderSheetContent();
-  faceSheet.showModal();
+}
+
+function toggleFavoriteCurrent() {
+  if (!state.selectedFace) return;
+  const slug = state.selectedFace.slug;
+  if (state.favorites.has(slug)) {
+    state.favorites.delete(slug);
+  } else {
+    state.favorites.add(slug);
+  }
+  saveJson(STORAGE_KEYS.favorites, [...state.favorites]);
+  syncStageAndInspector();
+  renderGallery();
 }
 
 async function fetchVariantBytes(variant) {
@@ -795,50 +838,110 @@ async function fetchVariantBytes(variant) {
   return new Uint8Array(await res.arrayBuffer());
 }
 
-async function runDryRunInspection() {
+function setStatusDots(ok) {
+  for (const id of ["desk-stats-dot", "sheet-stats-dot"]) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.className = ok ? "status-dot status-dot--ok" : "status-dot status-dot--err";
+  }
+}
+
+async function runVerifyCurrent() {
+  const face = state.selectedFace;
   const variant = getSelectedVariant();
-  if (!variant) return;
-  sheetDryRunOutput.hidden = false;
-  sheetDryRunOutput.textContent = "Fetching & validating .bin…";
+  if (!face || !variant) return;
+
+  setActivityDrawerOpen(true);
+  appendLog("info", `Verifying ${face.name} (${variant.label})…`);
   try {
     const bytes = await fetchVariantBytes(variant);
     const wf = parseWatchface(bytes);
     const check = validateWatchface(wf);
+    setStatusDots(check.valid);
+    if (check.valid) {
+      appendLog(
+        "ok",
+        `VERIFY PASS: ${check.summary.background} · ${check.summary.components} components · trailer ${
+          check.summary.screenConfigHex || "none"
+        } · ${bytes.byteLength.toLocaleString()} B`,
+      );
+      showToast(`Verified ${face.name} — safe for N76 Pro Max`);
+    } else {
+      appendLog("err", `VERIFY BLOCKED: ${check.errors.join(" ")}`);
+      showToast(`Validation blocked: ${check.errors[0]}`, 5000);
+    }
+  } catch (err) {
+    setStatusDots(false);
+    appendLog("err", `Verify error: ${err.message}`);
+  }
+}
+
+async function runDryRunCurrent() {
+  const face = state.selectedFace;
+  const variant = getSelectedVariant();
+  if (!face || !variant) return;
+
+  setActivityDrawerOpen(true);
+  appendLog("info", `Dry-run (zero BLE) for ${face.name} (${variant.label})…`);
+  try {
+    const bytes = await fetchVariantBytes(variant);
+    const wf = parseWatchface(bytes);
+    const check = validateWatchface(wf);
+    setStatusDots(check.valid);
     const plan = buildDryRunPlan(bytes, state.bleSettings.frameData);
 
-    const lines = [
-      `Validation : ${check.valid ? "PASS (safe for N76 Pro Max)" : "BLOCKED"}`,
-      `Payload    : ${plan.payloadBytes.toLocaleString()} B (${check.summary.components} components)`,
-      `Background : ${check.summary.background}`,
-      `Trailer    : ${check.summary.screenConfigHex || "none"} — ${check.summary.screenConfigDesc || "n/a"}`,
-      `Blocks     : ${plan.blockCount} × 1024 B (last: ${plan.lastBlockBytes} B)`,
-      `Frames     : ${plan.totalFrames} × 0xAF (${plan.frameDataBytes} B data / ${plan.frameWireBytes} B wire)`,
-      `BLE Writes : ${plan.totalBleWrites} total (2 START + ${plan.blockCount} HDR + ${plan.totalFrames} FRM + 1 STOP)`,
-      `START      : ${plan.startHex}`,
-      `STOP       : ${plan.stopHex}`,
-      "",
-      "Sample Block Headers (CRC-16/MODBUS):",
-      ...plan.samples.map(
-        (s) =>
-          `  Block ${s.blockIndex}/${s.totalBlocks - 1} [${s.byteStart}..${s.byteEnd}) CRC=${s.crcHex} HDR: ${s.headerHex}`,
-      ),
-    ];
-    if (check.warnings.length) {
-      lines.push("", "Warnings:", ...check.warnings.map((w) => `  ! ${w}`));
+    appendLog(
+      check.valid ? "ok" : "err",
+      `DRY-RUN ${check.valid ? "PASS" : "FAIL"}: ${plan.payloadBytes.toLocaleString()} B · ${
+        plan.blockCount
+      } blocks · ${plan.totalFrames} frames (${plan.frameDataBytes}B) · ${
+        plan.totalBleWrites
+      } BLE writes`,
+    );
+    for (const s of plan.samples) {
+      appendLog(
+        "info",
+        `  Block ${s.blockIndex}/${s.totalBlocks - 1} CRC=${s.crcHex} HDR=${s.headerHex}`,
+      );
     }
-    if (check.errors.length) {
-      lines.push("", "ERRORS:", ...check.errors.map((e) => `  X ${e}`));
-    }
-    sheetDryRunOutput.textContent = lines.join("\n");
-    appendLog("ok", `Dry-run PASS for ${state.selectedFace.name} (${plan.blockCount} blocks).`);
+    showToast(`Dry-run passed (${plan.blockCount} blocks, 0 bytes sent)`);
   } catch (err) {
-    sheetDryRunOutput.textContent = `Dry-run failed: ${err.message}`;
+    setStatusDots(false);
     appendLog("err", `Dry-run error: ${err.message}`);
   }
 }
 
+async function startFlashFromCurrent(triggerBtn) {
+  const face = state.selectedFace;
+  const variant = getSelectedVariant();
+  if (!face || !variant) return;
+  try {
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "Validating…";
+    }
+    const bytes = await fetchVariantBytes(variant);
+    if (faceSheet.open) {
+      await closeDialogAnimated(faceSheet);
+    }
+    await prepareFlashFlow({
+      title: face.name,
+      variantLabel: variant.label,
+      slug: face.slug,
+      variantId: variant.id,
+      bytes,
+    });
+  } catch (err) {
+    appendLog("err", err.message);
+    showToast(err.message, 4500);
+  } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
+    syncStageAndInspector();
+  }
+}
+
 // ============================================================================
-// PRE-FLASH CONFIRMATION & LIVE TRANSFER DIALOG (#flash-dialog)
+// PRE-FLASH CONFIRMATION & LIVE TRANSFER MODAL (#flash-dialog)
 // ============================================================================
 
 const flashDialog = document.getElementById("flash-dialog");
@@ -893,12 +996,12 @@ async function prepareFlashFlow({ title, variantLabel, slug, variantId, bytes })
     flashValidationBox.dataset.state = "ok";
     flashValidationBox.innerHTML = `
       <strong>Safety Checks Passed</strong>
-      <span>Background: ${validation.summary.background} · Trailer: ${
+      <span>${validation.summary.background} · Trailer ${
         validation.summary.screenConfigHex || "none"
-      } · All palette indices verified.</span>
+      } · Palette bounds verified.</span>
     `;
     flashStartBtn.disabled = false;
-    flashStartBtn.textContent = ble.connected ? "Start Flash" : "Connect & Flash";
+    flashStartBtn.textContent = ble.connected ? "Flash Watch" : "Connect & Flash";
   } else {
     flashValidationBox.dataset.state = "error";
     flashValidationBox.innerHTML = `
@@ -959,7 +1062,7 @@ async function executePendingFlash() {
         flashStatBlocks.textContent = `${p.block}/${p.totalBlocks}`;
         flashStatSpeed.textContent = `${p.kbps.toFixed(1)} KB/s`;
         flashProgressStatus.textContent = p.done
-          ? "Final ACK received! Sending STOP…"
+          ? "Final ACK received · Sending STOP…"
           : `Block ${p.block} of ${p.totalBlocks} · CRC ${p.crcHex}${
               p.etaSec > 0.8 ? ` · ~${Math.ceil(p.etaSec)}s left` : ""
             }`;
@@ -973,16 +1076,14 @@ async function executePendingFlash() {
         <strong>0xB0 Handshake Verified</strong>
         <span>Watch ACKed block 0 in ${result.elapsedSec.toFixed(
           1,
-        )}s and exited cleanly via STOP. Your existing watchface was not overwritten.</span>
+        )}s and exited cleanly via STOP.</span>
       `;
     } else {
       flashResultBox.innerHTML = `
         <strong>Upload Complete (${formatBytes(result.totalBytes)} in ${result.elapsedSec.toFixed(
           1,
         )}s)</strong>
-        <span>Average speed ${result.kbps.toFixed(1)} KB/s (${
-          result.totalRetries
-        } retries). Wait ~15 seconds while your N76 Pro Max applies <strong>${
+        <span>${result.kbps.toFixed(1)} KB/s (${result.totalRetries} retries). Wait ~15 seconds while your N76 Pro Max applies <strong>${
           job.title
         }</strong>.</span>
       `;
@@ -1074,7 +1175,7 @@ async function handleImportedFile(file) {
 }
 
 // ============================================================================
-// BLE UI STATE & QUICK COMMANDS
+// BLE TELEMETRY & COMMANDS
 // ============================================================================
 
 const headerBleBtn = document.getElementById("header-ble-btn");
@@ -1113,7 +1214,7 @@ function updateTelemetryUI() {
   }
 
   watchConnBadge.textContent = connected ? "Connected" : "Offline";
-  watchConnBadge.className = connected ? "pill pill--success" : "pill pill--muted";
+  watchConnBadge.className = connected ? "pill pill--ok" : "pill";
   watchStatusCopy.textContent = connected
     ? `Connected to ${t.deviceName || "N76 ProMax"} via Nordic UART Service`
     : env.isSafariWithoutBle
@@ -1138,11 +1239,7 @@ function updateTelemetryUI() {
     if (btn) btn.disabled = !connected || ble.isFlashing;
   }
 
-  if (faceSheet.open && state.selectedFace) {
-    sheetFlashBtn.textContent = connected
-      ? `Flash "${state.selectedFace.name}" to N76 Pro Max`
-      : `Connect & Flash "${state.selectedFace.name}"`;
-  }
+  syncStageAndInspector();
 }
 
 async function triggerConnect(acceptAll = false) {
@@ -1183,7 +1280,7 @@ function getAssetCacheName() {
 
 async function refreshOfflineStats() {
   if (!("caches" in window) || !state.precacheManifest) {
-    if (offlineCountPill) offlineCountPill.textContent = "Browser cache off";
+    if (offlineCountPill) offlineCountPill.textContent = "Cache off";
     return;
   }
   const cache = await caches.open(getAssetCacheName());
@@ -1195,17 +1292,17 @@ async function refreshOfflineStats() {
   offlineCountPill.textContent =
     cachedCount >= total ? "100% Offline" : `${cachedCount}/${total} cached`;
   offlineCountPill.className =
-    cachedCount >= total ? "pill pill--success" : "pill pill--info";
+    cachedCount >= total ? "pill pill--ok" : "pill pill--accent";
   offlineProgressFill.style.width = `${pct}%`;
   offlineProgressFill.dataset.complete = String(cachedCount >= total);
 
   const mb = (state.precacheManifest.totalBytes / (1024 * 1024)).toFixed(1);
   if (cachedCount >= total) {
-    offlineStatusText.textContent = `All ${state.catalog.stats.faceCount} watchfaces (${mb} MB) are cached locally on this iPhone. Works anywhere without Wi-Fi or your laptop.`;
-    galleryOfflineBadge.textContent = "100% cached offline";
+    offlineStatusText.textContent = `All ${state.catalog.stats.faceCount} watchfaces (${mb} MB) are cached locally on this device.`;
+    galleryOfflineBadge.textContent = "100% offline";
   } else {
     offlineStatusText.textContent = `${cachedCount} of ${total} asset files cached (${mb} MB total for full offline vault).`;
-    galleryOfflineBadge.textContent = `${pct}% offline cached`;
+    galleryOfflineBadge.textContent = `${pct}% cached`;
   }
 }
 
@@ -1224,7 +1321,6 @@ async function downloadAllOffline() {
   try {
     const concurrency = 6;
     let cursor = 0;
-
     const worker = async () => {
       while (cursor < assets.length) {
         const item = assets[cursor++];
@@ -1232,9 +1328,7 @@ async function downloadAllOffline() {
         const existing = await cache.match(url);
         if (!existing) {
           const resp = await fetch(url);
-          if (resp.ok) {
-            await cache.put(url, resp);
-          }
+          if (resp.ok) await cache.put(url, resp);
         }
         done += 1;
         if (done % 4 === 0 || done === assets.length) {
@@ -1245,11 +1339,10 @@ async function downloadAllOffline() {
         }
       }
     };
-
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
     await refreshOfflineStats();
     appendLog("ok", `Cached all ${assets.length} watchface assets for offline use.`);
-    showToast("All 44 watchfaces cached for offline use!");
+    showToast("All 44 watchfaces cached offline!");
   } catch (err) {
     appendLog("err", `Offline cache error: ${err.message}`);
     showToast(`Offline cache failed: ${err.message}`, 4500);
@@ -1269,8 +1362,8 @@ async function clearOfflineCache() {
     }
   }
   await refreshOfflineStats();
-  appendLog("info", "Cleared offline watchface asset cache.");
-  showToast("Offline watchface cache cleared.");
+  appendLog("info", "Cleared offline watchface cache.");
+  showToast("Offline cache cleared.");
 }
 
 async function registerServiceWorker() {
@@ -1309,7 +1402,7 @@ function initBleTuning() {
 }
 
 function wireEvents() {
-  // Search & filters
+  // Search, Apple segmented category control, & kind filter chips
   searchInput?.addEventListener("input", () => {
     state.search = searchInput.value;
     if (searchClearBtn) searchClearBtn.hidden = state.search.length === 0;
@@ -1324,10 +1417,18 @@ function wireEvents() {
     renderGallery();
   });
 
-  document.querySelectorAll(".filter-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      state.filter = chip.getAttribute("data-filter") || "all";
-      updateFilterChips();
+  document.querySelectorAll("[data-cat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.category = btn.getAttribute("data-cat") || "all";
+      updateCategorySegmentLabels();
+      renderGallery();
+    });
+  });
+
+  document.querySelectorAll("[data-kind]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.kind = btn.getAttribute("data-kind") || "all";
+      updateKindChips();
       renderGallery();
     });
   });
@@ -1361,7 +1462,7 @@ function wireEvents() {
     }
   });
 
-  // Watch view buttons
+  // Watch utilities
   watchConnectBtn?.addEventListener("click", () => triggerConnect(false));
   watchConnectAllBtn?.addEventListener("click", () => triggerConnect(true));
   watchDisconnectBtn?.addEventListener("click", () => ble.disconnect());
@@ -1369,7 +1470,7 @@ function wireEvents() {
   document.getElementById("cmd-time-btn")?.addEventListener("click", async () => {
     try {
       await ble.syncTime();
-      showToast("Watch time synced to your iPhone.");
+      showToast("Watch time synced.");
     } catch (e) {
       showToast(e.message, 4000);
     }
@@ -1378,7 +1479,7 @@ function wireEvents() {
   document.getElementById("cmd-battery-btn")?.addEventListener("click", async () => {
     try {
       await ble.requestBattery();
-      showToast("Requested battery level from watch.");
+      showToast("Battery level requested.");
     } catch (e) {
       showToast(e.message, 4000);
     }
@@ -1414,7 +1515,7 @@ function wireEvents() {
     }
   });
 
-  // Custom .bin file import
+  // Custom .bin import
   document.getElementById("import-bin-btn")?.addEventListener("click", () => {
     importInput.value = "";
     importInput.click();
@@ -1439,67 +1540,75 @@ function wireEvents() {
     });
   });
 
-  // Detail sheet actions
+  // Unified Pill Dock & Inspector Footer buttons (Desktop + Mobile Sheet)
+  for (const id of ["desk-motion-btn", "sheet-motion-btn"]) {
+    document.getElementById(id)?.addEventListener("click", () => {
+      state.showMotion = !state.showMotion;
+      syncStageAndInspector();
+    });
+  }
+  for (const id of ["desk-aod-btn", "sheet-aod-btn"]) {
+    document.getElementById(id)?.addEventListener("click", () => {
+      state.aodEnabled = !state.aodEnabled;
+      syncStageAndInspector();
+    });
+  }
+  for (const id of ["desk-hotspots-btn", "sheet-hotspots-btn"]) {
+    document.getElementById(id)?.addEventListener("click", () => {
+      state.showHotspots = !state.showHotspots;
+      syncStageAndInspector();
+    });
+  }
+  for (const id of ["desk-fav-btn", "sheet-fav-btn"]) {
+    document.getElementById(id)?.addEventListener("click", toggleFavoriteCurrent);
+  }
+  for (const id of ["desk-verify-btn", "sheet-verify-btn"]) {
+    document.getElementById(id)?.addEventListener("click", runVerifyCurrent);
+  }
+  for (const id of ["desk-dryrun-btn", "sheet-dryrun-btn"]) {
+    document.getElementById(id)?.addEventListener("click", runDryRunCurrent);
+  }
+  for (const id of ["desk-flash-btn", "sheet-flash-btn"]) {
+    const btn = document.getElementById(id);
+    btn?.addEventListener("click", () => startFlashFromCurrent(btn));
+  }
+  for (const id of ["desk-activity-toggle", "sheet-activity-toggle"]) {
+    document.getElementById(id)?.addEventListener("click", () => {
+      setActivityDrawerOpen(!state.activityExpanded);
+    });
+  }
+
   document.getElementById("sheet-close-btn")?.addEventListener("click", () => {
     closeDialogAnimated(faceSheet);
   });
-  sheetMotionBtn?.addEventListener("click", () => {
-    state.showMotion = !state.showMotion;
-    renderSheetContent();
-  });
-  sheetHotspotsBtn?.addEventListener("click", () => {
-    state.showHotspots = !state.showHotspots;
-    renderSheetContent();
-  });
-  sheetFavBtn?.addEventListener("click", () => {
-    if (state.selectedFace) toggleFavorite(state.selectedFace.slug);
-  });
-  document.getElementById("sheet-dryrun-btn")?.addEventListener("click", runDryRunInspection);
-  sheetFlashBtn?.addEventListener("click", async () => {
-    const face = state.selectedFace;
-    const variant = getSelectedVariant();
-    if (!face || !variant) return;
-    try {
-      sheetFlashBtn.disabled = true;
-      sheetFlashBtn.textContent = "Validating .bin…";
-      const bytes = await fetchVariantBytes(variant);
-      await closeDialogAnimated(faceSheet);
-      await prepareFlashFlow({
-        title: face.name,
-        variantLabel: variant.label,
-        slug: face.slug,
-        variantId: variant.id,
-        bytes,
-      });
-    } catch (err) {
-      appendLog("err", err.message);
-      showToast(err.message, 4500);
-    } finally {
-      sheetFlashBtn.disabled = false;
-      renderSheetContent();
-    }
-  });
 
-  // Flash modal actions
+  // Flash modal buttons
   flashCloseX?.addEventListener("click", () => {
     if (!ble.isFlashing) closeDialogAnimated(flashDialog);
   });
   flashCancelBtn?.addEventListener("click", () => closeDialogAnimated(flashDialog));
   flashDoneBtn?.addEventListener("click", () => closeDialogAnimated(flashDialog));
   flashStartBtn?.addEventListener("click", executePendingFlash);
-  flashAbortBtn?.addEventListener("click", () => {
-    state.flashAbortController?.abort();
-  });
+  flashAbortBtn?.addEventListener("click", () => state.flashAbortController?.abort());
 
-  // Offline vault & log
+  // Offline vault & log clear
   cacheAllBtn?.addEventListener("click", downloadAllOffline);
   clearCacheBtn?.addEventListener("click", clearOfflineCache);
   document.getElementById("clear-log-btn")?.addEventListener("click", () => {
     state.logLines = [];
-    if (logEl) logEl.textContent = "Log cleared.";
+    for (const el of logElements) {
+      if (el) el.textContent = "Log cleared.";
+    }
   });
 
-  // BLE event stream
+  // Close mobile sheet gracefully if user resizes/rotates up to desktop 3-pane
+  DESKTOP_MQ.addEventListener("change", (ev) => {
+    if (ev.matches && faceSheet.open) {
+      faceSheet.close();
+    }
+  });
+
+  // BLE stream
   ble.subscribe((ev) => {
     if (ev.type === "log") {
       appendLog(ev.detail.level, ev.detail.message, ev.detail.ts);
@@ -1523,7 +1632,7 @@ async function init() {
 
   appendLog(
     "info",
-    `Runtime: ${env.isIOS ? "iOS" : "Desktop"} · WebBLE=${env.hasWebBluetooth} · Secure=${env.isSecureContext} · Default frame=${state.bleSettings.frameData}B/${state.bleSettings.frameDelayMs}ms`,
+    `Runtime: ${env.isIOS ? "iOS" : "Desktop"} · WebBLE=${env.hasWebBluetooth} · Secure=${env.isSecureContext} · Frame=${state.bleSettings.frameData}B/${state.bleSettings.frameDelayMs}ms`,
   );
 
   try {
@@ -1537,18 +1646,27 @@ async function init() {
       state.precacheManifest = await preRes.json();
     }
 
-    const subtitleEl = document.getElementById("header-subtitle");
-    if (subtitleEl) {
-      subtitleEl.textContent = `${state.catalog.stats.faceCount} Faces · N76 Pro Max`;
+    updateCategorySegmentLabels();
+    updateKindChips();
+
+    // Pre-select first face (preferring California or first saved custom) for instant Desktop 3-pane preview
+    const faces = state.catalog.faces || [];
+    const initial =
+      faces.find((f) => f.slug === state.lastFlashed?.slug) ||
+      faces.find((f) => f.slug === "california") ||
+      faces[0];
+    if (initial) {
+      selectFace(initial, { openSheetOnMobile: false });
+    } else {
+      renderGallery();
     }
 
-    renderGallery();
     await registerServiceWorker();
     await refreshOfflineStats();
   } catch (err) {
     appendLog("err", `Startup failed: ${err.message}`);
     if (faceGrid) {
-      faceGrid.innerHTML = `<div class="empty-state"><p class="card-title">Failed to load watchface catalog</p><p class="card-subtitle">${err.message}</p></div>`;
+      faceGrid.innerHTML = `<div class="empty-state"><p class="card-title">Failed to load watchface catalog</p><p class="muted-note">${err.message}</p></div>`;
     }
   }
 }

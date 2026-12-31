@@ -1,341 +1,367 @@
 /**
- * N76 Watchface Studio — Canonical Design Tokens
+ * N76 Studio — Unified Apple HIG Design Tokens
  *
- * Strictly enforces:
- *  - Semantic light/dark color system (deep indigo-slate primary + warm amber accent)
- *  - light-dark() with @media (prefers-color-scheme: dark) fallback
- *  - <meta name="color-scheme"> override sync via :has()
- *  - 8pt/4pt spatial scale, fluid modular typography, radii, shadows, and focus ring
+ * 1:1 token parity with desktop `wf_app.py` (LIGHT_THEME & DARK_THEME):
+ *  - Light Mode: #FFFFFF studio canvas, #F5F5F7 sidebar, #FAFAFC header, #1D1D1F text, Apple System Blue accent
+ *  - Dark Mode : #141416 calibrated neutral dark canvas, #1C1C1E sidebar, #18181A header, #F5F5F7 text, #0A84FF accent
+ *  - Strict WCAG 2.1 AA contrast on all text & interactive states
+ *  - light-dark() with @media (prefers-color-scheme: dark) fallback + <meta name="color-scheme"> override sync
  */
 
 :root {
   /* ==========================================================================
-     1. RAW LIGHT & DARK PALETTE PAIRS
+     1. RAW PALETTE PAIRS (Matched to wf_app.py LIGHT_THEME & DARK_THEME)
      ========================================================================== */
-  --raw-primary-light: #1e293b;
-  --raw-primary-hover-light: #0f172a;
-  --raw-primary-active-light: #020617;
-  --raw-primary-subtle-light: #f1f5f9;
-  --raw-primary-fg-light: #f8fafc;
+  --raw-bg-canvas-light: #ffffff;
+  --raw-bg-header-light: #fafafc;
+  --raw-bg-header-chrome-light: rgba(250, 250, 252, 0.88);
+  --raw-bg-sidebar-light: #f5f5f7;
+  --raw-bg-control-light: #ffffff;
+  --raw-bg-control-hover-light: #f0f0f4;
+  --raw-bg-control-press-light: #e6e6ec;
+  --raw-bg-seg-track-light: #e8e8ed;
+  --raw-bg-seg-thumb-light: #ffffff;
+  --raw-bg-seg-thumb-border-light: #d8d8df;
+  --raw-bg-dock-light: #f5f5f7;
+  --raw-bg-dock-active-light: #ffffff;
+  --raw-bg-dock-hover-light: #eaeaef;
+  --raw-bg-card-hover-light: #ececf1;
+  --raw-bg-card-selected-light: #e9f1ff;
+  --raw-bg-log-light: #efeff4;
 
-  --raw-primary-dark: #f8fafc;
-  --raw-primary-hover-dark: #ffffff;
-  --raw-primary-active-dark: #e2e8f0;
-  --raw-primary-subtle-dark: #1e293b;
-  --raw-primary-fg-dark: #0f172a;
+  --raw-bg-canvas-dark: #141416;
+  --raw-bg-header-dark: #18181a;
+  --raw-bg-header-chrome-dark: rgba(24, 24, 26, 0.88);
+  --raw-bg-sidebar-dark: #1c1c1e;
+  --raw-bg-control-dark: #262629;
+  --raw-bg-control-hover-dark: #2f2f33;
+  --raw-bg-control-press-dark: #38383d;
+  --raw-bg-seg-track-dark: #252528;
+  --raw-bg-seg-thumb-dark: #36363a;
+  --raw-bg-seg-thumb-border-dark: #45454a;
+  --raw-bg-dock-dark: #1e1e21;
+  --raw-bg-dock-active-dark: #323236;
+  --raw-bg-dock-hover-dark: #28282c;
+  --raw-bg-card-hover-dark: #242428;
+  --raw-bg-card-selected-dark: #1b283a;
+  --raw-bg-log-dark: #131315;
 
-  --raw-accent-light: #b45309;        /* 5.0:1 on white (WCAG AA) */
-  --raw-accent-hover-light: #92400e;
-  --raw-accent-active-light: #78350f;
-  --raw-accent-subtle-light: #fef3c7;
-  --raw-accent-fg-light: #ffffff;
+  --raw-border-hairline-light: #e5e5ea;
+  --raw-border-subtle-light: #dcdce2;
+  --raw-border-hover-light: #c5c5ce;
 
-  --raw-accent-dark: #f59e0b;         /* 9.6:1 on #090d16 (WCAG AAA) */
-  --raw-accent-hover-dark: #fbbf24;
-  --raw-accent-active-dark: #fcd34d;
-  --raw-accent-subtle-dark: #451a03;
-  --raw-accent-fg-dark: #0f172a;
+  --raw-border-hairline-dark: #2c2c2e;
+  --raw-border-subtle-dark: #343438;
+  --raw-border-hover-dark: #48484d;
 
-  --raw-canvas-light: #f8fafc;
-  --raw-base-light: #ffffff;
-  --raw-raised-light: #ffffff;
-  --raw-overlay-light: #ffffff;
-  --raw-sunken-light: #f1f5f9;
-  --raw-chrome-light: rgba(248, 250, 252, 0.88);
+  --raw-text-primary-light: #1d1d1f;
+  --raw-text-secondary-light: #3a3a3c;
+  --raw-text-muted-light: #636366;    /* >= 5.2:1 on #F5F5F7 & #FFFFFF (WCAG AA) */
+  --raw-text-faint-light: #6e6e73;    /* >= 4.6:1 on #F5F5F7 (WCAG AA) */
 
-  --raw-canvas-dark: #090d16;
-  --raw-base-dark: #0f172a;
-  --raw-raised-dark: #162033;
-  --raw-overlay-dark: #1e293b;
-  --raw-sunken-dark: #060910;
-  --raw-chrome-dark: rgba(9, 13, 22, 0.88);
+  --raw-text-primary-dark: #f5f5f7;
+  --raw-text-secondary-dark: #d1d1d6;
+  --raw-text-muted-dark: #98989d;     /* >= 6.0:1 on #1C1C1E (WCAG AA+) */
+  --raw-text-faint-dark: #8e8e93;     /* >= 5.2:1 on #1C1C1E (WCAG AA) */
 
-  --raw-text-primary-light: #0f172a;
-  --raw-text-secondary-light: #334155;
-  --raw-text-muted-light: #475569;    /* 7.5:1 on white (WCAG AAA) */
-  --raw-text-inverse-light: #ffffff;
+  /* Apple System Blue Accent (WCAG AA calibrated for fills & text) */
+  --raw-accent-light: #007aff;
+  --raw-accent-cta-light: #0066d6;    /* 5.45:1 with #FFFFFF text (WCAG AA) */
+  --raw-accent-hover-light: #0055b3;
+  --raw-accent-press-light: #004494;
+  --raw-accent-tint-light: #eaf3ff;
+  --raw-accent-halo-light: rgba(0, 122, 255, 0.16);
 
-  --raw-text-primary-dark: #f8fafc;
-  --raw-text-secondary-dark: #cbd5e1;
-  --raw-text-muted-dark: #94a3b8;     /* 6.8:1 on #0f172a (WCAG AA+) */
-  --raw-text-inverse-dark: #0f172a;
+  --raw-accent-dark: #0a84ff;
+  --raw-accent-cta-dark: #0071e3;     /* 4.86:1 with #FFFFFF text (WCAG AA) */
+  --raw-accent-hover-dark: #1a8cff;
+  --raw-accent-press-dark: #005ec4;
+  --raw-accent-tint-dark: #162942;
+  --raw-accent-halo-dark: rgba(10, 132, 255, 0.22);
 
-  --raw-border-subtle-light: rgba(15, 23, 42, 0.08);
-  --raw-border-default-light: rgba(15, 23, 42, 0.16);
-  --raw-border-strong-light: rgba(15, 23, 42, 0.28);
-  --raw-border-focus-light: #0369a1;
+  --raw-accent-fg: #ffffff;
 
-  --raw-border-subtle-dark: rgba(248, 250, 252, 0.09);
-  --raw-border-default-dark: rgba(248, 250, 252, 0.18);
-  --raw-border-strong-dark: rgba(248, 250, 252, 0.30);
-  --raw-border-focus-dark: #38bdf8;
+  /* Apple System Status Colors */
+  --raw-status-ok-light: #248a3d;
+  --raw-status-ok-dot-light: #34c759;
+  --raw-status-ok-tint-light: rgba(52, 199, 89, 0.14);
 
-  --raw-success-light: #15803d;
-  --raw-success-subtle-light: #dcfce7;
-  --raw-success-fg-light: #ffffff;
+  --raw-status-ok-dark: #30d158;
+  --raw-status-ok-dot-dark: #30d158;
+  --raw-status-ok-tint-dark: rgba(48, 209, 88, 0.16);
 
-  --raw-success-dark: #4ade80;
-  --raw-success-subtle-dark: rgba(21, 128, 61, 0.26);
-  --raw-success-fg-dark: #052e16;
+  --raw-status-err-light: #d70015;
+  --raw-status-err-dot-light: #ff3b30;
+  --raw-status-err-tint-light: rgba(255, 59, 48, 0.12);
 
-  --raw-warning-light: #b45309;
-  --raw-warning-subtle-light: #fef3c7;
-  --raw-warning-fg-light: #ffffff;
+  --raw-status-err-dark: #ff453a;
+  --raw-status-err-dot-dark: #ff453a;
+  --raw-status-err-tint-dark: rgba(255, 69, 58, 0.18);
 
-  --raw-warning-dark: #fbbf24;
-  --raw-warning-subtle-dark: rgba(180, 83, 9, 0.28);
-  --raw-warning-fg-dark: #451a03;
+  --raw-status-warn-light: #9a5700;
+  --raw-status-warn-tint-light: rgba(255, 159, 10, 0.16);
 
-  --raw-danger-light: #b91c1c;
-  --raw-danger-subtle-light: #fee2e2;
-  --raw-danger-fg-light: #ffffff;
+  --raw-status-warn-dark: #ff9f0a;
+  --raw-status-warn-tint-dark: rgba(255, 159, 10, 0.18);
 
-  --raw-danger-dark: #f87171;
-  --raw-danger-subtle-dark: rgba(185, 28, 28, 0.28);
-  --raw-danger-fg-dark: #450a0a;
+  /* Watch Chassis, Swatches & 0xFB Hotspots (exact wf_app.py values) */
+  --raw-swatch-ring-light: rgba(0, 0, 0, 0.14);
+  --raw-swatch-ring-dark: rgba(255, 255, 255, 0.20);
 
-  --raw-info-light: #0369a1;
-  --raw-info-subtle-light: #e0f2fe;
-  --raw-info-fg-light: #ffffff;
+  --raw-mini-chassis-fill-light: #1a1b1f;
+  --raw-mini-chassis-border-light: #c9c9d1;
+  --raw-mini-chassis-hover-light: #9f9faa;
+  --raw-mini-crown-light: #b0b0b8;
 
-  --raw-info-dark: #38bdf8;
-  --raw-info-subtle-dark: rgba(3, 105, 161, 0.28);
-  --raw-info-fg-dark: #082f49;
+  --raw-mini-chassis-fill-dark: #0a0b0d;
+  --raw-mini-chassis-border-dark: #36363b;
+  --raw-mini-chassis-hover-dark: #4c4c54;
+  --raw-mini-crown-dark: #4a4a52;
 
-  /* Watch hardware bezel tokens */
-  --raw-chassis-start-light: #334155;
-  --raw-chassis-end-light: #0f172a;
-  --raw-chassis-stroke-light: #64748b;
-  --raw-chassis-crown-light: #475569;
+  --raw-stage-chassis-start-light: #2d2f36;
+  --raw-stage-chassis-end-light: #16171b;
+  --raw-stage-chassis-start-dark: #3a3b42;
+  --raw-stage-chassis-end-dark: #18191d;
 
-  --raw-chassis-start-dark: #475569;
-  --raw-chassis-end-dark: #1e293b;
-  --raw-chassis-stroke-dark: #94a3b8;
-  --raw-chassis-crown-dark: #64748b;
+  --raw-hotspot-stroke-light: #007aff;
+  --raw-hotspot-fill-light: rgba(0, 122, 255, 0.18);
+  --raw-hotspot-label-bg-light: rgba(29, 29, 31, 0.88);
 
-  --raw-screen-bg: #05070e;
-  --raw-backdrop-light: rgba(15, 23, 42, 0.48);
-  --raw-backdrop-dark: rgba(2, 6, 23, 0.72);
-  --raw-hotspot-stroke: #f59e0b;
-  --raw-hotspot-fill: rgba(245, 158, 11, 0.18);
-  --raw-hotspot-label-bg: rgba(9, 13, 22, 0.88);
-  --raw-hotspot-label-fg: #fef3c7;
+  --raw-hotspot-stroke-dark: #30d158;
+  --raw-hotspot-fill-dark: rgba(48, 209, 88, 0.16);
+  --raw-hotspot-label-bg-dark: rgba(20, 20, 22, 0.90);
+
+  --raw-screen-bg: #050507;
+  --raw-backdrop-light: rgba(29, 29, 31, 0.36);
+  --raw-backdrop-dark: rgba(0, 0, 0, 0.64);
+  --raw-white: #ffffff;
 
   /* ==========================================================================
-     2. SEMANTIC COLOR TOKENS (Baseline Fallback + light-dark() Upgrade)
+     2. SEMANTIC TOKENS (Baseline Fallback + light-dark() Upgrade)
      ========================================================================== */
   color-scheme: light dark;
 
-  --color-primary: var(--raw-primary-light);
-  --color-primary-hover: var(--raw-primary-hover-light);
-  --color-primary-active: var(--raw-primary-active-light);
-  --color-primary-subtle: var(--raw-primary-subtle-light);
-  --color-primary-foreground: var(--raw-primary-fg-light);
+  --bg-canvas: var(--raw-bg-canvas-light);
+  --bg-header: var(--raw-bg-header-light);
+  --bg-header-chrome: var(--raw-bg-header-chrome-light);
+  --bg-sidebar: var(--raw-bg-sidebar-light);
+  --bg-control: var(--raw-bg-control-light);
+  --bg-control-hover: var(--raw-bg-control-hover-light);
+  --bg-control-press: var(--raw-bg-control-press-light);
+  --bg-seg-track: var(--raw-bg-seg-track-light);
+  --bg-seg-thumb: var(--raw-bg-seg-thumb-light);
+  --bg-seg-thumb-border: var(--raw-bg-seg-thumb-border-light);
+  --bg-dock: var(--raw-bg-dock-light);
+  --bg-dock-active: var(--raw-bg-dock-active-light);
+  --bg-dock-hover: var(--raw-bg-dock-hover-light);
+  --bg-card-hover: var(--raw-bg-card-hover-light);
+  --bg-card-selected: var(--raw-bg-card-selected-light);
+  --bg-log: var(--raw-bg-log-light);
 
-  --color-accent: var(--raw-accent-light);
-  --color-accent-hover: var(--raw-accent-hover-light);
-  --color-accent-active: var(--raw-accent-active-light);
-  --color-accent-subtle: var(--raw-accent-subtle-light);
-  --color-accent-foreground: var(--raw-accent-fg-light);
+  --border-hairline: var(--raw-border-hairline-light);
+  --border-subtle: var(--raw-border-subtle-light);
+  --border-hover: var(--raw-border-hover-light);
 
-  --color-surface-canvas: var(--raw-canvas-light);
-  --color-surface-base: var(--raw-base-light);
-  --color-surface-raised: var(--raw-raised-light);
-  --color-surface-overlay: var(--raw-overlay-light);
-  --color-surface-sunken: var(--raw-sunken-light);
-  --color-surface-chrome: var(--raw-chrome-light);
+  --text-primary: var(--raw-text-primary-light);
+  --text-secondary: var(--raw-text-secondary-light);
+  --text-muted: var(--raw-text-muted-light);
+  --text-faint: var(--raw-text-faint-light);
 
-  --color-text-primary: var(--raw-text-primary-light);
-  --color-text-secondary: var(--raw-text-secondary-light);
-  --color-text-muted: var(--raw-text-muted-light);
-  --color-text-inverse: var(--raw-text-inverse-light);
+  --accent: var(--raw-accent-light);
+  --accent-cta: var(--raw-accent-cta-light);
+  --accent-hover: var(--raw-accent-hover-light);
+  --accent-press: var(--raw-accent-press-light);
+  --accent-tint: var(--raw-accent-tint-light);
+  --accent-halo: var(--raw-accent-halo-light);
+  --accent-fg: var(--raw-accent-fg);
 
-  --color-border-subtle: var(--raw-border-subtle-light);
-  --color-border-default: var(--raw-border-default-light);
-  --color-border-strong: var(--raw-border-strong-light);
-  --color-border-focus: var(--raw-border-focus-light);
+  --status-ok: var(--raw-status-ok-light);
+  --status-ok-dot: var(--raw-status-ok-dot-light);
+  --status-ok-tint: var(--raw-status-ok-tint-light);
+  --status-err: var(--raw-status-err-light);
+  --status-err-dot: var(--raw-status-err-dot-light);
+  --status-err-tint: var(--raw-status-err-tint-light);
+  --status-warn: var(--raw-status-warn-light);
+  --status-warn-tint: var(--raw-status-warn-tint-light);
 
-  --color-success: var(--raw-success-light);
-  --color-success-subtle: var(--raw-success-subtle-light);
-  --color-success-foreground: var(--raw-success-fg-light);
-
-  --color-warning: var(--raw-warning-light);
-  --color-warning-subtle: var(--raw-warning-subtle-light);
-  --color-warning-foreground: var(--raw-warning-fg-light);
-
-  --color-danger: var(--raw-danger-light);
-  --color-danger-subtle: var(--raw-danger-subtle-light);
-  --color-danger-foreground: var(--raw-danger-fg-light);
-
-  --color-info: var(--raw-info-light);
-  --color-info-subtle: var(--raw-info-subtle-light);
-  --color-info-foreground: var(--raw-info-fg-light);
-
-  --watch-chassis-start: var(--raw-chassis-start-light);
-  --watch-chassis-end: var(--raw-chassis-end-light);
-  --watch-chassis-stroke: var(--raw-chassis-stroke-light);
-  --watch-chassis-crown: var(--raw-chassis-crown-light);
+  --swatch-ring: var(--raw-swatch-ring-light);
+  --mini-chassis-fill: var(--raw-mini-chassis-fill-light);
+  --mini-chassis-border: var(--raw-mini-chassis-border-light);
+  --mini-chassis-hover: var(--raw-mini-chassis-hover-light);
+  --mini-crown: var(--raw-mini-crown-light);
+  --stage-chassis-start: var(--raw-stage-chassis-start-light);
+  --stage-chassis-end: var(--raw-stage-chassis-end-light);
   --watch-screen-bg: var(--raw-screen-bg);
+
+  --hotspot-stroke: var(--raw-hotspot-stroke-light);
+  --hotspot-fill: var(--raw-hotspot-fill-light);
+  --hotspot-label-bg: var(--raw-hotspot-label-bg-light);
+  --hotspot-label-fg: var(--raw-white);
   --color-backdrop: var(--raw-backdrop-light);
 
-  --color-hotspot-stroke: var(--raw-hotspot-stroke);
-  --color-hotspot-fill: var(--raw-hotspot-fill);
-  --color-hotspot-label-bg: var(--raw-hotspot-label-bg);
-  --color-hotspot-label-fg: var(--raw-hotspot-label-fg);
+  /* Studio Shadows */
+  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-mini-watch: 0 2px 6px rgba(0, 0, 0, 0.14);
+  --shadow-stage-watch: 0 18px 38px -10px rgba(0, 0, 0, 0.24), 0 4px 12px rgba(0, 0, 0, 0.10);
+  --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.16);
+  --shadow-modal: 0 20px 44px rgba(0, 0, 0, 0.20);
+  --stage-glow-opacity: 0;
 
-  /* Shadows */
-  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -4px rgba(15, 23, 42, 0.06);
-  --shadow-watch: 0 10px 26px -6px rgba(15, 23, 42, 0.28), 0 2px 6px 0 rgba(15, 23, 42, 0.12);
-
-  /* Fallback for browsers without light-dark() */
   @media (prefers-color-scheme: dark) {
-    --color-primary: var(--raw-primary-dark);
-    --color-primary-hover: var(--raw-primary-hover-dark);
-    --color-primary-active: var(--raw-primary-active-dark);
-    --color-primary-subtle: var(--raw-primary-subtle-dark);
-    --color-primary-foreground: var(--raw-primary-fg-dark);
+    --bg-canvas: var(--raw-bg-canvas-dark);
+    --bg-header: var(--raw-bg-header-dark);
+    --bg-header-chrome: var(--raw-bg-header-chrome-dark);
+    --bg-sidebar: var(--raw-bg-sidebar-dark);
+    --bg-control: var(--raw-bg-control-dark);
+    --bg-control-hover: var(--raw-bg-control-hover-dark);
+    --bg-control-press: var(--raw-bg-control-press-dark);
+    --bg-seg-track: var(--raw-bg-seg-track-dark);
+    --bg-seg-thumb: var(--raw-bg-seg-thumb-dark);
+    --bg-seg-thumb-border: var(--raw-bg-seg-thumb-border-dark);
+    --bg-dock: var(--raw-bg-dock-dark);
+    --bg-dock-active: var(--raw-bg-dock-active-dark);
+    --bg-dock-hover: var(--raw-bg-dock-hover-dark);
+    --bg-card-hover: var(--raw-bg-card-hover-dark);
+    --bg-card-selected: var(--raw-bg-card-selected-dark);
+    --bg-log: var(--raw-bg-log-dark);
 
-    --color-accent: var(--raw-accent-dark);
-    --color-accent-hover: var(--raw-accent-hover-dark);
-    --color-accent-active: var(--raw-accent-active-dark);
-    --color-accent-subtle: var(--raw-accent-subtle-dark);
-    --color-accent-foreground: var(--raw-accent-fg-dark);
+    --border-hairline: var(--raw-border-hairline-dark);
+    --border-subtle: var(--raw-border-subtle-dark);
+    --border-hover: var(--raw-border-hover-dark);
 
-    --color-surface-canvas: var(--raw-canvas-dark);
-    --color-surface-base: var(--raw-base-dark);
-    --color-surface-raised: var(--raw-raised-dark);
-    --color-surface-overlay: var(--raw-overlay-dark);
-    --color-surface-sunken: var(--raw-sunken-dark);
-    --color-surface-chrome: var(--raw-chrome-dark);
+    --text-primary: var(--raw-text-primary-dark);
+    --text-secondary: var(--raw-text-secondary-dark);
+    --text-muted: var(--raw-text-muted-dark);
+    --text-faint: var(--raw-text-faint-dark);
 
-    --color-text-primary: var(--raw-text-primary-dark);
-    --color-text-secondary: var(--raw-text-secondary-dark);
-    --color-text-muted: var(--raw-text-muted-dark);
-    --color-text-inverse: var(--raw-text-inverse-dark);
+    --accent: var(--raw-accent-dark);
+    --accent-cta: var(--raw-accent-cta-dark);
+    --accent-hover: var(--raw-accent-hover-dark);
+    --accent-press: var(--raw-accent-press-dark);
+    --accent-tint: var(--raw-accent-tint-dark);
+    --accent-halo: var(--raw-accent-halo-dark);
 
-    --color-border-subtle: var(--raw-border-subtle-dark);
-    --color-border-default: var(--raw-border-default-dark);
-    --color-border-strong: var(--raw-border-strong-dark);
-    --color-border-focus: var(--raw-border-focus-dark);
+    --status-ok: var(--raw-status-ok-dark);
+    --status-ok-dot: var(--raw-status-ok-dot-dark);
+    --status-ok-tint: var(--raw-status-ok-tint-dark);
+    --status-err: var(--raw-status-err-dark);
+    --status-err-dot: var(--raw-status-err-dot-dark);
+    --status-err-tint: var(--raw-status-err-tint-dark);
+    --status-warn: var(--raw-status-warn-dark);
+    --status-warn-tint: var(--raw-status-warn-tint-dark);
 
-    --color-success: var(--raw-success-dark);
-    --color-success-subtle: var(--raw-success-subtle-dark);
-    --color-success-foreground: var(--raw-success-fg-dark);
+    --swatch-ring: var(--raw-swatch-ring-dark);
+    --mini-chassis-fill: var(--raw-mini-chassis-fill-dark);
+    --mini-chassis-border: var(--raw-mini-chassis-border-dark);
+    --mini-chassis-hover: var(--raw-mini-chassis-hover-dark);
+    --mini-crown: var(--raw-mini-crown-dark);
+    --stage-chassis-start: var(--raw-stage-chassis-start-dark);
+    --stage-chassis-end: var(--raw-stage-chassis-end-dark);
 
-    --color-warning: var(--raw-warning-dark);
-    --color-warning-subtle: var(--raw-warning-subtle-dark);
-    --color-warning-foreground: var(--raw-warning-fg-dark);
-
-    --color-danger: var(--raw-danger-dark);
-    --color-danger-subtle: var(--raw-danger-subtle-dark);
-    --color-danger-foreground: var(--raw-danger-fg-dark);
-
-    --color-info: var(--raw-info-dark);
-    --color-info-subtle: var(--raw-info-subtle-dark);
-    --color-info-foreground: var(--raw-info-fg-dark);
-
-    --watch-chassis-start: var(--raw-chassis-start-dark);
-    --watch-chassis-end: var(--raw-chassis-end-dark);
-    --watch-chassis-stroke: var(--raw-chassis-stroke-dark);
-    --watch-chassis-crown: var(--raw-chassis-crown-dark);
+    --hotspot-stroke: var(--raw-hotspot-stroke-dark);
+    --hotspot-fill: var(--raw-hotspot-fill-dark);
+    --hotspot-label-bg: var(--raw-hotspot-label-bg-dark);
     --color-backdrop: var(--raw-backdrop-dark);
 
-    --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.32);
-    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.42), 0 1px 2px -1px rgba(0, 0, 0, 0.32);
-    --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.48), 0 2px 4px -2px rgba(0, 0, 0, 0.36);
-    --shadow-lg: 0 16px 32px -6px rgba(0, 0, 0, 0.65), 0 6px 12px -4px rgba(0, 0, 0, 0.45);
-    --shadow-watch: 0 12px 30px -6px rgba(0, 0, 0, 0.72), 0 2px 8px 0 rgba(0, 0, 0, 0.5);
+    --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.40);
+    --shadow-mini-watch: 0 3px 10px rgba(0, 0, 0, 0.45);
+    --shadow-stage-watch: 0 20px 44px -8px rgba(0, 0, 0, 0.72), 0 4px 14px rgba(0, 0, 0, 0.45);
+    --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.55);
+    --shadow-modal: 0 24px 52px rgba(0, 0, 0, 0.65);
+    --stage-glow-opacity: 0.24;
   }
 
-  /* Modern CSS light-dark(): automatically follows <meta name="color-scheme"> override */
   @supports (color: light-dark(white, black)) {
-    --color-primary: light-dark(var(--raw-primary-light), var(--raw-primary-dark));
-    --color-primary-hover: light-dark(var(--raw-primary-hover-light), var(--raw-primary-hover-dark));
-    --color-primary-active: light-dark(var(--raw-primary-active-light), var(--raw-primary-active-dark));
-    --color-primary-subtle: light-dark(var(--raw-primary-subtle-light), var(--raw-primary-subtle-dark));
-    --color-primary-foreground: light-dark(var(--raw-primary-fg-light), var(--raw-primary-fg-dark));
+    --bg-canvas: light-dark(var(--raw-bg-canvas-light), var(--raw-bg-canvas-dark));
+    --bg-header: light-dark(var(--raw-bg-header-light), var(--raw-bg-header-dark));
+    --bg-header-chrome: light-dark(var(--raw-bg-header-chrome-light), var(--raw-bg-header-chrome-dark));
+    --bg-sidebar: light-dark(var(--raw-bg-sidebar-light), var(--raw-bg-sidebar-dark));
+    --bg-control: light-dark(var(--raw-bg-control-light), var(--raw-bg-control-dark));
+    --bg-control-hover: light-dark(var(--raw-bg-control-hover-light), var(--raw-bg-control-hover-dark));
+    --bg-control-press: light-dark(var(--raw-bg-control-press-light), var(--raw-bg-control-press-dark));
+    --bg-seg-track: light-dark(var(--raw-bg-seg-track-light), var(--raw-bg-seg-track-dark));
+    --bg-seg-thumb: light-dark(var(--raw-bg-seg-thumb-light), var(--raw-bg-seg-thumb-dark));
+    --bg-seg-thumb-border: light-dark(var(--raw-bg-seg-thumb-border-light), var(--raw-bg-seg-thumb-border-dark));
+    --bg-dock: light-dark(var(--raw-bg-dock-light), var(--raw-bg-dock-dark));
+    --bg-dock-active: light-dark(var(--raw-bg-dock-active-light), var(--raw-bg-dock-active-dark));
+    --bg-dock-hover: light-dark(var(--raw-bg-dock-hover-light), var(--raw-bg-dock-hover-dark));
+    --bg-card-hover: light-dark(var(--raw-bg-card-hover-light), var(--raw-bg-card-hover-dark));
+    --bg-card-selected: light-dark(var(--raw-bg-card-selected-light), var(--raw-bg-card-selected-dark));
+    --bg-log: light-dark(var(--raw-bg-log-light), var(--raw-bg-log-dark));
 
-    --color-accent: light-dark(var(--raw-accent-light), var(--raw-accent-dark));
-    --color-accent-hover: light-dark(var(--raw-accent-hover-light), var(--raw-accent-hover-dark));
-    --color-accent-active: light-dark(var(--raw-accent-active-light), var(--raw-accent-active-dark));
-    --color-accent-subtle: light-dark(var(--raw-accent-subtle-light), var(--raw-accent-subtle-dark));
-    --color-accent-foreground: light-dark(var(--raw-accent-fg-light), var(--raw-accent-fg-dark));
+    --border-hairline: light-dark(var(--raw-border-hairline-light), var(--raw-border-hairline-dark));
+    --border-subtle: light-dark(var(--raw-border-subtle-light), var(--raw-border-subtle-dark));
+    --border-hover: light-dark(var(--raw-border-hover-light), var(--raw-border-hover-dark));
 
-    --color-surface-canvas: light-dark(var(--raw-canvas-light), var(--raw-canvas-dark));
-    --color-surface-base: light-dark(var(--raw-base-light), var(--raw-base-dark));
-    --color-surface-raised: light-dark(var(--raw-raised-light), var(--raw-raised-dark));
-    --color-surface-overlay: light-dark(var(--raw-overlay-light), var(--raw-overlay-dark));
-    --color-surface-sunken: light-dark(var(--raw-sunken-light), var(--raw-sunken-dark));
-    --color-surface-chrome: light-dark(var(--raw-chrome-light), var(--raw-chrome-dark));
+    --text-primary: light-dark(var(--raw-text-primary-light), var(--raw-text-primary-dark));
+    --text-secondary: light-dark(var(--raw-text-secondary-light), var(--raw-text-secondary-dark));
+    --text-muted: light-dark(var(--raw-text-muted-light), var(--raw-text-muted-dark));
+    --text-faint: light-dark(var(--raw-text-faint-light), var(--raw-text-faint-dark));
 
-    --color-text-primary: light-dark(var(--raw-text-primary-light), var(--raw-text-primary-dark));
-    --color-text-secondary: light-dark(var(--raw-text-secondary-light), var(--raw-text-secondary-dark));
-    --color-text-muted: light-dark(var(--raw-text-muted-light), var(--raw-text-muted-dark));
-    --color-text-inverse: light-dark(var(--raw-text-inverse-light), var(--raw-text-inverse-dark));
+    --accent: light-dark(var(--raw-accent-light), var(--raw-accent-dark));
+    --accent-cta: light-dark(var(--raw-accent-cta-light), var(--raw-accent-cta-dark));
+    --accent-hover: light-dark(var(--raw-accent-hover-light), var(--raw-accent-hover-dark));
+    --accent-press: light-dark(var(--raw-accent-press-light), var(--raw-accent-press-dark));
+    --accent-tint: light-dark(var(--raw-accent-tint-light), var(--raw-accent-tint-dark));
+    --accent-halo: light-dark(var(--raw-accent-halo-light), var(--raw-accent-halo-dark));
 
-    --color-border-subtle: light-dark(var(--raw-border-subtle-light), var(--raw-border-subtle-dark));
-    --color-border-default: light-dark(var(--raw-border-default-light), var(--raw-border-default-dark));
-    --color-border-strong: light-dark(var(--raw-border-strong-light), var(--raw-border-strong-dark));
-    --color-border-focus: light-dark(var(--raw-border-focus-light), var(--raw-border-focus-dark));
+    --status-ok: light-dark(var(--raw-status-ok-light), var(--raw-status-ok-dark));
+    --status-ok-dot: light-dark(var(--raw-status-ok-dot-light), var(--raw-status-ok-dot-dark));
+    --status-ok-tint: light-dark(var(--raw-status-ok-tint-light), var(--raw-status-ok-tint-dark));
+    --status-err: light-dark(var(--raw-status-err-light), var(--raw-status-err-dark));
+    --status-err-dot: light-dark(var(--raw-status-err-dot-light), var(--raw-status-err-dot-dark));
+    --status-err-tint: light-dark(var(--raw-status-err-tint-light), var(--raw-status-err-tint-dark));
+    --status-warn: light-dark(var(--raw-status-warn-light), var(--raw-status-warn-dark));
+    --status-warn-tint: light-dark(var(--raw-status-warn-tint-light), var(--raw-status-warn-tint-dark));
 
-    --color-success: light-dark(var(--raw-success-light), var(--raw-success-dark));
-    --color-success-subtle: light-dark(var(--raw-success-subtle-light), var(--raw-success-subtle-dark));
-    --color-success-foreground: light-dark(var(--raw-success-fg-light), var(--raw-success-fg-dark));
+    --swatch-ring: light-dark(var(--raw-swatch-ring-light), var(--raw-swatch-ring-dark));
+    --mini-chassis-fill: light-dark(var(--raw-mini-chassis-fill-light), var(--raw-mini-chassis-fill-dark));
+    --mini-chassis-border: light-dark(var(--raw-mini-chassis-border-light), var(--raw-mini-chassis-border-dark));
+    --mini-chassis-hover: light-dark(var(--raw-mini-chassis-hover-light), var(--raw-mini-chassis-hover-dark));
+    --mini-crown: light-dark(var(--raw-mini-crown-light), var(--raw-mini-crown-dark));
+    --stage-chassis-start: light-dark(var(--raw-stage-chassis-start-light), var(--raw-stage-chassis-start-dark));
+    --stage-chassis-end: light-dark(var(--raw-stage-chassis-end-light), var(--raw-stage-chassis-end-dark));
 
-    --color-warning: light-dark(var(--raw-warning-light), var(--raw-warning-dark));
-    --color-warning-subtle: light-dark(var(--raw-warning-subtle-light), var(--raw-warning-subtle-dark));
-    --color-warning-foreground: light-dark(var(--raw-warning-fg-light), var(--raw-warning-fg-dark));
-
-    --color-danger: light-dark(var(--raw-danger-light), var(--raw-danger-dark));
-    --color-danger-subtle: light-dark(var(--raw-danger-subtle-light), var(--raw-danger-subtle-dark));
-    --color-danger-foreground: light-dark(var(--raw-danger-fg-light), var(--raw-danger-fg-dark));
-
-    --color-info: light-dark(var(--raw-info-light), var(--raw-info-dark));
-    --color-info-subtle: light-dark(var(--raw-info-subtle-light), var(--raw-info-subtle-dark));
-    --color-info-foreground: light-dark(var(--raw-info-fg-light), var(--raw-info-fg-dark));
-
-    --watch-chassis-start: light-dark(var(--raw-chassis-start-light), var(--raw-chassis-start-dark));
-    --watch-chassis-end: light-dark(var(--raw-chassis-end-light), var(--raw-chassis-end-dark));
-    --watch-chassis-stroke: light-dark(var(--raw-chassis-stroke-light), var(--raw-chassis-stroke-dark));
-    --watch-chassis-crown: light-dark(var(--raw-chassis-crown-light), var(--raw-chassis-crown-dark));
+    --hotspot-stroke: light-dark(var(--raw-hotspot-stroke-light), var(--raw-hotspot-stroke-dark));
+    --hotspot-fill: light-dark(var(--raw-hotspot-fill-light), var(--raw-hotspot-fill-dark));
+    --hotspot-label-bg: light-dark(var(--raw-hotspot-label-bg-light), var(--raw-hotspot-label-bg-dark));
     --color-backdrop: light-dark(var(--raw-backdrop-light), var(--raw-backdrop-dark));
   }
 
-  /* Sync CSS color-scheme property with <meta name="color-scheme"> override */
+  /* Reflect <meta name="color-scheme"> override back into CSS */
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
     color-scheme: dark;
-    --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.32);
-    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.42), 0 1px 2px -1px rgba(0, 0, 0, 0.32);
-    --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.48), 0 2px 4px -2px rgba(0, 0, 0, 0.36);
-    --shadow-lg: 0 16px 32px -6px rgba(0, 0, 0, 0.65), 0 6px 12px -4px rgba(0, 0, 0, 0.45);
-    --shadow-watch: 0 12px 30px -6px rgba(0, 0, 0, 0.72), 0 2px 8px 0 rgba(0, 0, 0, 0.5);
+    --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.40);
+    --shadow-mini-watch: 0 3px 10px rgba(0, 0, 0, 0.45);
+    --shadow-stage-watch: 0 20px 44px -8px rgba(0, 0, 0, 0.72), 0 4px 14px rgba(0, 0, 0, 0.45);
+    --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.55);
+    --shadow-modal: 0 24px 52px rgba(0, 0, 0, 0.65);
+    --stage-glow-opacity: 0.24;
   }
+
   &:has(> head > meta[name="color-scheme"][content="light"]) {
     color-scheme: light;
-    --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
-    --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
-    --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -4px rgba(15, 23, 42, 0.06);
-    --shadow-watch: 0 10px 26px -6px rgba(15, 23, 42, 0.28), 0 2px 6px 0 rgba(15, 23, 42, 0.12);
+    --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.08);
+    --shadow-mini-watch: 0 2px 6px rgba(0, 0, 0, 0.14);
+    --shadow-stage-watch: 0 18px 38px -10px rgba(0, 0, 0, 0.24), 0 4px 12px rgba(0, 0, 0, 0.10);
+    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.16);
+    --shadow-modal: 0 20px 44px rgba(0, 0, 0, 0.20);
+    --stage-glow-opacity: 0;
   }
 
   /* ==========================================================================
-     3. TYPOGRAPHY SYSTEM
+     3. TYPOGRAPHY (Matches wf_app.py SF Pro Text / Display / Mono)
      ========================================================================== */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Compact Display", "Inter", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Fira Code", monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Compact Text", "Inter", "Noto Sans", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Compact Display", "Inter Display", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
 
   --font-size-xs: 0.75rem;      /* 12px */
   --font-size-sm: 0.875rem;     /* 14px */
-  --font-size-base: 1rem;       /* 16px (prevents iOS auto-zoom on inputs) */
-  --font-size-md: 1.125rem;     /* 18px */
+  --font-size-base: 1rem;       /* 16px (prevents iOS focus zoom on inputs) */
+  --font-size-md: 1.0625rem;    /* 17px */
   --font-size-lg: 1.25rem;      /* 20px */
-  --font-size-xl: 1.5rem;       /* 24px */
-  --font-size-2xl: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --font-size-stage: 1.375rem;  /* 22px (matches wf_app.py StageTitle 21px) */
 
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -344,17 +370,16 @@
 
   --leading-none: 1;
   --leading-tight: 1.15;
-  --leading-snug: 1.35;
-  --leading-normal: 1.5;
-  --leading-relaxed: 1.65;
+  --leading-snug: 1.3;
+  --leading-normal: 1.48;
+  --leading-relaxed: 1.6;
 
-  --tracking-tight: -0.025em;
-  --tracking-normal: 0em;
-  --tracking-wide: 0.06em;
-  --measure-prose: 65ch;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.04em;
+  --measure-prose: 62ch;
 
   /* ==========================================================================
-     4. SPATIAL RHYTHM (8pt Base with 4pt Micro-Steps)
+     4. SPATIAL RHYTHM (8pt Base / 4pt Micro-Steps) & RADII
      ========================================================================== */
   --space-0: 0;
   --space-1: 0.25rem;   /* 4px */
@@ -367,32 +392,28 @@
   --space-10: 2.5rem;   /* 40px */
   --space-12: 3rem;     /* 48px */
 
-  /* Component & Viewport Constraints */
-  --touch-target: 2.75rem; /* 44px WCAG 2.5.5 / iOS HIG minimum */
-  --container-xl: 75rem;   /* 1200px desktop max */
-  --tabbar-height: 4rem;   /* 64px */
-  --header-height: 3.5rem; /* 56px */
+  --touch-target: 2.75rem; /* 44px minimum mobile touch target */
+  --header-height: 3.25rem;
+  --tabbar-height: 4rem;
 
-  /* ==========================================================================
-     5. BORDER RADII
-     ========================================================================== */
   --radius-none: 0;
-  --radius-sm: 0.25rem;  /* 4px */
-  --radius-md: 0.5rem;   /* 8px */
-  --radius-lg: 0.75rem;  /* 12px */
-  --radius-xl: 1rem;     /* 16px */
-  --radius-2xl: 1.5rem;  /* 24px */
-  --radius-watch-outer: 1.625rem; /* 26px outer chassis */
-  --radius-watch-inner: 1.25rem;  /* 20px inner screen (outer - 6px bezel) */
+  --radius-xs: 0.25rem;       /* 4px */
+  --radius-sm: 0.5rem;        /* 8px */
+  --radius-md: 0.625rem;      /* 10px (matches PrimaryCTA & SecondaryBtn) */
+  --radius-lg: 0.875rem;      /* 14px (matches WatchfaceCardDelegate 14px & PresetChip) */
+  --radius-xl: 1.125rem;      /* 18px (matches PillDock 18px) */
+  --radius-2xl: 1.5rem;       /* 24px (iOS modal/sheet corners) */
+  --radius-mini-outer: 1.25rem;  /* 20px mini watch bezel (wf_app.py) */
+  --radius-mini-inner: 1rem;     /* 16px mini watch screen (wf_app.py) */
+  --radius-stage-outer: 2.125rem;/* 34px hero watch chassis */
+  --radius-stage-inner: 1.625rem;/* 26px hero watch screen */
   --radius-full: 9999px;
 
-  /* ==========================================================================
-     6. FOCUS & MOTION
-     ========================================================================== */
-  --focus-ring: 0 0 0 2px var(--color-surface-base), 0 0 0 4px var(--color-border-focus);
-  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
+  --transition-fast: 150ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  --transition-normal: 240ms cubic-bezier(0.25, 0.1, 0.25, 1);
   --transition-sheet: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-aod: 350ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  accent-color: var(--color-accent);
+  accent-color: var(--accent);
 }

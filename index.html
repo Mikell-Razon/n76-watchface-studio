@@ -15,12 +15,12 @@
     </script>
     <meta
       name="theme-color"
-      content="#f8fafc"
+      content="#fafafc"
       media="(prefers-color-scheme: light)"
     >
     <meta
       name="theme-color"
-      content="#090d16"
+      content="#18181a"
       media="(prefers-color-scheme: dark)"
     >
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,10 +32,10 @@
     <meta name="apple-mobile-web-app-title" content="N76 Studio">
     <meta
       name="description"
-      content="Offline-first BLE watchface studio for N76 Pro Max designed for iPhone 16."
+      content="Unified N76 Studio watchface switcher for iPhone 16 and desktop over Web Bluetooth."
     >
 
-    <title>N76 Studio — iPhone Watchface Switcher</title>
+    <title>N76 Studio — Watchface Switcher</title>
 
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
@@ -48,52 +48,50 @@
     <a class="skip-link" href="#main-content">Skip to watchfaces</a>
 
     <!-- ====================================================================
-         STICKY TOP HEADER (Dynamic Island Safe)
+         MINIMAL APPLE HEADER BAR (Unified with wf_app.py #HeaderBar)
          ==================================================================== -->
     <header class="app-header">
       <div class="header-inner">
         <div class="brand-lockup">
           <img
             class="brand-mark"
-            src="./icons/icon-192.png"
+            src="./icons/icon.svg"
             alt=""
-            width="32"
-            height="32"
+            width="24"
+            height="24"
           >
-          <div class="brand-copy">
-            <h1 class="brand-title">N76 Studio</h1>
-            <p class="brand-subtitle" id="header-subtitle">
-              240×288 BLE Watchfaces
-            </p>
-          </div>
+          <h1 class="brand-title">N76 Studio</h1>
+          <span class="brand-spec">240×288</span>
         </div>
 
-        <nav class="desktop-nav" aria-label="Desktop navigation">
-          <button
-            type="button"
-            class="desktop-nav-btn"
-            data-nav-target="gallery"
-            aria-current="page"
-          >
-            Gallery
-          </button>
-          <button
-            type="button"
-            class="desktop-nav-btn"
-            data-nav-target="watch"
-          >
-            Watch
-          </button>
-          <button
-            type="button"
-            class="desktop-nav-btn"
-            data-nav-target="settings"
-          >
-            Offline &amp; Settings
-          </button>
-        </nav>
-
         <div class="header-actions">
+          <nav class="header-ghost-group" aria-label="Desktop navigation">
+            <button
+              type="button"
+              class="header-ghost-btn"
+              data-nav-target="gallery"
+              aria-current="page"
+            >
+              Studio
+            </button>
+            <button
+              type="button"
+              class="header-ghost-btn"
+              data-nav-target="watch"
+            >
+              Watch
+            </button>
+            <button
+              type="button"
+              class="header-ghost-btn"
+              data-nav-target="settings"
+            >
+              Offline
+            </button>
+          </nav>
+
+          <span class="header-divider" aria-hidden="true"></span>
+
           <button
             type="button"
             class="ble-pill"
@@ -104,15 +102,34 @@
             <span class="status-dot" aria-hidden="true"></span>
             <span id="header-ble-label">Connect</span>
           </button>
+
+          <button
+            type="button"
+            class="theme-icon-btn"
+            id="header-theme-btn"
+            aria-label="Toggle light or dark appearance"
+          >
+            <span class="icon-sun" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            </span>
+            <span class="icon-moon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            </span>
+          </button>
         </div>
       </div>
     </header>
 
     <!-- ====================================================================
-         MAIN CONTENT VIEWS
+         MAIN STUDIO WORKSPACE
          ==================================================================== -->
     <main id="main-content" class="app-main">
-      <!-- iOS Safari Web Bluetooth Guidance Banner -->
+      <!-- iOS Safari Web Bluetooth Notice -->
       <aside class="env-banner" id="safari-ble-banner" hidden aria-label="iOS Bluetooth browser notice">
         <div class="env-banner-head">
           <p class="env-banner-title">Open in Bluefy to Flash Over Bluetooth</p>
@@ -122,34 +139,33 @@
             id="dismiss-banner-btn"
             aria-label="Dismiss Bluetooth browser notice"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </button>
         </div>
         <p class="env-banner-copy">
-          iOS Safari does not expose Web Bluetooth. You can browse, preview, and
-          dry-run every watchface here, then open this exact URL in
-          <strong>Bluefy</strong> (free on the App Store) to flash directly to
-          your N76 Pro Max with zero laptop required.
+          iOS Safari does not support Web Bluetooth. Open this URL in
+          <strong>Bluefy</strong> (free on the App Store) to connect and flash
+          watchfaces directly to your N76 Pro Max without a laptop.
         </p>
-        <div class="env-banner-actions">
+        <div class="btn-row">
           <a
             class="btn btn--primary"
             href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Get Bluefy on App Store
+            Get Bluefy
           </a>
           <button type="button" class="btn btn--secondary" id="copy-url-btn">
-            Copy Page URL
+            Copy URL
           </button>
         </div>
       </aside>
 
       <!-- ------------------------------------------------------------------
-           VIEW 1: WATCHFACE GALLERY (Default iPhone 16 Home)
+           VIEW 1: STUDIO GALLERY (Mobile = 3-Col Borderless; Desktop = 3-Pane)
            ------------------------------------------------------------------ -->
       <section
         id="view-gallery"
@@ -157,12 +173,13 @@
         data-active="true"
         aria-labelledby="gallery-heading"
       >
-        <h2 id="gallery-heading" class="sr-only">Watchface Gallery</h2>
+        <h2 id="gallery-heading" class="sr-only">Watchface Studio</h2>
 
-        <div class="gallery-toolbar">
-          <div class="search-row">
+        <div class="studio-workspace">
+          <!-- LEFT SIDEBAR / MOBILE GALLERY -->
+          <aside class="library-pane" aria-label="Watchface library">
             <div class="search-field">
-              <label for="face-search" class="sr-only">Search watchfaces</label>
+              <label for="face-search" class="sr-only">Search watch faces</label>
               <svg
                 class="search-icon"
                 viewBox="0 0 24 24"
@@ -180,7 +197,7 @@
                 id="face-search"
                 class="search-input"
                 type="search"
-                placeholder="Search 44 watchfaces…"
+                placeholder="Search watch faces"
                 autocomplete="off"
                 spellcheck="false"
               >
@@ -196,40 +213,161 @@
                 </svg>
               </button>
             </div>
-          </div>
 
-          <div class="chip-strip" role="group" aria-label="Filter watchfaces">
-            <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">
-              All
-            </button>
-            <button type="button" class="filter-chip" data-filter="custom" aria-pressed="false">
-              Saved Custom
-            </button>
-            <button type="button" class="filter-chip" data-filter="favorites" aria-pressed="false">
-              Favorites
-            </button>
-            <button type="button" class="filter-chip" data-filter="analog" aria-pressed="false">
-              Analog
-            </button>
-            <button type="button" class="filter-chip" data-filter="digital" aria-pressed="false">
-              Digital
-            </button>
-            <button type="button" class="filter-chip" data-filter="animated" aria-pressed="false">
-              Animated
-            </button>
-          </div>
+            <!-- Matches wf_app.py AppleSegmentedControl: Apple | Custom | All -->
+            <div
+              class="apple-segment"
+              role="group"
+              aria-label="Category filter"
+            >
+              <button
+                type="button"
+                class="apple-segment-btn"
+                data-cat="apple"
+                aria-pressed="false"
+              >
+                Apple
+              </button>
+              <button
+                type="button"
+                class="apple-segment-btn"
+                data-cat="custom"
+                aria-pressed="false"
+              >
+                Custom
+              </button>
+              <button
+                type="button"
+                class="apple-segment-btn"
+                data-cat="all"
+                aria-pressed="true"
+              >
+                All
+              </button>
+            </div>
+
+            <div class="kind-strip" role="group" aria-label="Style filter">
+              <button type="button" class="kind-chip" data-kind="all" aria-pressed="true">
+                All Types
+              </button>
+              <button type="button" class="kind-chip" data-kind="favorites" aria-pressed="false">
+                Favorites
+              </button>
+              <button type="button" class="kind-chip" data-kind="analog" aria-pressed="false">
+                Analog
+              </button>
+              <button type="button" class="kind-chip" data-kind="digital" aria-pressed="false">
+                Digital
+              </button>
+              <button type="button" class="kind-chip" data-kind="animated" aria-pressed="false">
+                Animated
+              </button>
+            </div>
+
+            <div class="library-meta-row">
+              <span id="gallery-count">Loading…</span>
+              <span id="gallery-offline-badge">Offline ready</span>
+            </div>
+
+            <div id="face-grid" class="face-grid" aria-live="polite"></div>
+          </aside>
+
+          <!-- CENTER HERO STAGE (Desktop >= 1024px — mirrors wf_app.py StagePane) -->
+          <section class="desktop-stage-pane" aria-label="Watchface preview stage">
+            <h2 class="stage-title" id="desk-stage-title">Select a watchface</h2>
+
+            <div class="stage-watch-wrap">
+              <div class="stage-ambient-glow" id="desk-ambient-glow" aria-hidden="true"></div>
+              <div class="stage-watch-bezel">
+                <div class="stage-watch-screen" id="desk-watch-screen" data-aod="false">
+                  <img
+                    id="desk-preview-img"
+                    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                    alt="Selected watchface preview"
+                    width="240"
+                    height="288"
+                  >
+                  <div id="desk-hotspot-layer" class="hotspot-layer" hidden aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Pill Dock (Matches wf_app.py #PillDock) -->
+            <div class="pill-dock" role="group" aria-label="Preview controls">
+              <button type="button" class="dock-pill-btn" id="desk-motion-btn" aria-pressed="true" hidden>
+                Live
+              </button>
+              <button type="button" class="dock-pill-btn" id="desk-aod-btn" aria-pressed="false">
+                AOD
+              </button>
+              <button type="button" class="dock-pill-btn" id="desk-hotspots-btn" aria-pressed="false" hidden>
+                Hotspots
+              </button>
+              <button type="button" class="dock-pill-btn" id="desk-fav-btn" aria-pressed="false">
+                Favorite
+              </button>
+            </div>
+          </section>
+
+          <!-- RIGHT INSPECTOR (Desktop >= 1024px — mirrors wf_app.py InspectorPane) -->
+          <aside class="desktop-inspector-pane" aria-label="Watchface inspector">
+            <div class="desktop-inspector-scroll">
+              <div class="inspector-section" id="desk-variant-section" hidden>
+                <p class="section-header">Colorway</p>
+                <div
+                  class="preset-chip-row"
+                  id="desk-variant-row"
+                  role="group"
+                  aria-label="Select watchface colorway"
+                ></div>
+              </div>
+
+              <div class="inspector-section">
+                <p class="section-header">Hardware Spec</p>
+                <div class="preset-chip-row" id="desk-spec-pills"></div>
+              </div>
+
+              <div class="inspector-section">
+                <p class="section-header">Details</p>
+                <p class="muted-note" id="desk-description"></p>
+              </div>
+            </div>
+
+            <div class="inspector-footer">
+              <button type="button" class="btn btn--primary btn--full" id="desk-flash-btn">
+                Flash Watch
+              </button>
+              <div class="footer-sec-row">
+                <button type="button" class="btn btn--secondary" id="desk-verify-btn">
+                  Verify
+                </button>
+                <button type="button" class="btn btn--secondary" id="desk-dryrun-btn">
+                  Dry-Run
+                </button>
+              </div>
+              <div class="drawer-hdr">
+                <button
+                  type="button"
+                  class="drawer-toggle"
+                  id="desk-activity-toggle"
+                  aria-expanded="false"
+                  aria-controls="desk-activity-log"
+                >
+                  Activity
+                </button>
+                <span class="dock-stats">
+                  <span class="status-dot status-dot--ok" id="desk-stats-dot" aria-hidden="true"></span>
+                  <span id="desk-stats-text">—</span>
+                </span>
+              </div>
+              <pre class="code-log" id="desk-activity-log" hidden>Ready.</pre>
+            </div>
+          </aside>
         </div>
-
-        <div class="gallery-meta-row">
-          <p id="gallery-count">Loading watchfaces…</p>
-          <p id="gallery-offline-badge">Offline vault ready</p>
-        </div>
-
-        <div id="face-grid" class="face-grid" aria-live="polite"></div>
       </section>
 
       <!-- ------------------------------------------------------------------
-           VIEW 2: WATCH BLE CONTROL & CUSTOM .BIN IMPORTER
+           VIEW 2: WATCH BLE UTILITIES & .BIN IMPORTER
            ------------------------------------------------------------------ -->
       <section
         id="view-watch"
@@ -238,7 +376,7 @@
         aria-labelledby="watch-heading"
       >
         <div class="section-stack">
-          <article class="card">
+          <article class="studio-card">
             <div class="card-header">
               <div>
                 <h2 id="watch-heading" class="card-title">N76 Pro Max</h2>
@@ -246,7 +384,7 @@
                   Not connected · Tap Connect to scan over BLE
                 </p>
               </div>
-              <span class="pill pill--muted" id="watch-conn-badge">Offline</span>
+              <span class="pill" id="watch-conn-badge">Offline</span>
             </div>
 
             <div class="telemetry-grid">
@@ -263,7 +401,7 @@
                 <span class="metric-value" id="metric-screen">240×288</span>
               </div>
               <div class="metric-box">
-                <span class="metric-label">Last Flashed</span>
+                <span class="metric-label">On Watch</span>
                 <span class="metric-value" id="metric-last-face">None</span>
               </div>
             </div>
@@ -272,29 +410,20 @@
               <button type="button" class="btn btn--primary" id="watch-connect-btn">
                 Connect Watch
               </button>
-              <button
-                type="button"
-                class="btn btn--secondary"
-                id="watch-connect-all-btn"
-              >
-                Scan All BLE Devices
+              <button type="button" class="btn btn--secondary" id="watch-connect-all-btn">
+                Scan All BLE
               </button>
-              <button
-                type="button"
-                class="btn btn--secondary"
-                id="watch-disconnect-btn"
-                hidden
-              >
+              <button type="button" class="btn btn--secondary" id="watch-disconnect-btn" hidden>
                 Disconnect
               </button>
             </div>
           </article>
 
-          <article class="card">
+          <article class="studio-card">
             <div>
-              <h3 class="card-title">Quick Watch Actions</h3>
+              <h3 class="card-title">Watch Utilities</h3>
               <p class="card-subtitle">
-                Harmless Nordic UART commands verified on HS6621 v1.04
+                Same Nordic UART commands as N76 Studio desktop header
               </p>
             </div>
 
@@ -324,30 +453,22 @@
                   placeholder="Hello from iPhone 16"
                   value="iPhone BLE OK"
                 >
-                <button
-                  type="submit"
-                  class="btn btn--primary"
-                  id="cmd-notify-btn"
-                  disabled
-                >
+                <button type="submit" class="btn btn--primary" id="cmd-notify-btn" disabled>
                   Send Alert
                 </button>
               </div>
             </form>
           </article>
 
-          <article class="card">
+          <article class="studio-card">
             <div>
-              <h3 class="card-title">Import Custom .bin from Files</h3>
+              <h3 class="card-title">Import Custom .bin</h3>
               <p class="card-subtitle">
-                Pick any 240×288 Wearfit <code>.bin</code> from your iPhone Files app.
-                Every file is verified for geometry, palette bounds, and safe
-                <code>screenConfig</code> before flashing.
+                Select any 240×288 Wearfit <code>.bin</code> from your iPhone Files app.
+                Validated with <code>wf_format</code> rules before flashing.
               </p>
             </div>
-            <label for="custom-bin-input" class="sr-only">
-              Choose a .bin watchface file
-            </label>
+            <label for="custom-bin-input" class="sr-only">Choose a .bin watchface file</label>
             <input
               id="custom-bin-input"
               type="file"
@@ -355,11 +476,11 @@
               hidden
             >
             <button type="button" class="btn btn--secondary btn--full" id="import-bin-btn">
-              Choose .bin File from iPhone
+              Choose .bin from Files
             </button>
           </article>
 
-          <article class="card">
+          <article class="studio-card">
             <details class="disclosure">
               <summary>iOS CoreBluetooth Transfer Tuning</summary>
               <div class="disclosure-body">
@@ -374,7 +495,7 @@
                     <option value="20">20 B (Ultra-Safe Baseline ATT)</option>
                   </select>
                   <p class="form-hint">
-                    If block ACKs time out on iOS CoreBluetooth, step down to 60 B or 20 B.
+                    If block ACKs time out on iOS, step down to 60 B or 20 B.
                   </p>
                 </div>
 
@@ -396,7 +517,7 @@
       </section>
 
       <!-- ------------------------------------------------------------------
-           VIEW 3: OFFLINE VAULT, APPEARANCE, LOG & iPHONE GUIDE
+           VIEW 3: OFFLINE VAULT, APPEARANCE & ACTIVITY LOG
            ------------------------------------------------------------------ -->
       <section
         id="view-settings"
@@ -405,16 +526,15 @@
         aria-labelledby="settings-heading"
       >
         <div class="section-stack">
-          <article class="card">
+          <article class="studio-card">
             <div class="card-header">
               <div>
                 <h2 id="settings-heading" class="card-title">Offline Watchface Vault</h2>
                 <p class="card-subtitle" id="offline-status-text">
-                  Cache all 44 watchfaces locally on your iPhone 16 so you can swap
-                  faces anywhere with zero signal.
+                  Cache all 44 watchfaces locally on your iPhone 16 for zero-signal switching.
                 </p>
               </div>
-              <span class="pill pill--info" id="offline-count-pill">0 cached</span>
+              <span class="pill pill--accent" id="offline-count-pill">0 cached</span>
             </div>
 
             <div class="progress-track" aria-hidden="true">
@@ -422,7 +542,7 @@
             </div>
 
             <div class="btn-row">
-              <button type="button" class="btn btn--accent" id="cache-all-btn">
+              <button type="button" class="btn btn--primary" id="cache-all-btn">
                 Download All for Offline
               </button>
               <button type="button" class="btn btn--secondary" id="clear-cache-btn">
@@ -431,21 +551,21 @@
             </div>
           </article>
 
-          <article class="card">
+          <article class="studio-card">
             <div>
               <h3 class="card-title">Appearance</h3>
               <p class="card-subtitle" id="theme-status-copy">
-                Follows your iPhone 16 system setting by default.
+                Follows your iPhone system setting by default.
               </p>
             </div>
             <div
-              class="segmented-group"
+              class="apple-segment"
               role="group"
               aria-label="Color scheme preference"
             >
               <button
                 type="button"
-                class="segmented-btn"
+                class="apple-segment-btn"
                 data-theme-choice="system"
                 aria-pressed="true"
               >
@@ -453,7 +573,7 @@
               </button>
               <button
                 type="button"
-                class="segmented-btn"
+                class="apple-segment-btn"
                 data-theme-choice="light"
                 aria-pressed="false"
               >
@@ -461,7 +581,7 @@
               </button>
               <button
                 type="button"
-                class="segmented-btn"
+                class="apple-segment-btn"
                 data-theme-choice="dark"
                 aria-pressed="false"
               >
@@ -470,47 +590,39 @@
             </div>
           </article>
 
-          <article class="card">
+          <article class="studio-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">BLE Activity Log</h3>
+                <h3 class="card-title">Activity Log</h3>
                 <p class="card-subtitle">
-                  Live record of validations, commands, and 0xB0 block ACKs
+                  Validations, BLE commands, and 0xB0 block ACKs
                 </p>
               </div>
-              <button type="button" class="btn btn--ghost" id="clear-log-btn">
+              <button type="button" class="btn btn--link" id="clear-log-btn">
                 Clear
               </button>
             </div>
             <pre class="code-log" id="ble-activity-log">Ready.</pre>
           </article>
 
-          <article class="card">
+          <article class="studio-card">
             <div>
               <h3 class="card-title">iPhone 16 On-the-Go Checklist</h3>
-              <p class="card-subtitle">
-                How to switch watchfaces cleanly without a laptop
-              </p>
+              <p class="card-subtitle">Switching watchfaces without your laptop</p>
             </div>
             <ol class="guide-list">
               <li>
-                Open your hosted HTTPS link in <strong>Bluefy</strong> on your
-                iPhone 16 and tap <strong>Download All for Offline</strong> above
-                once while on Wi-Fi (~9.5 MB total).
+                Open this URL in <strong>Bluefy</strong> on your iPhone 16 and tap
+                <strong>Download All for Offline</strong> above once on Wi-Fi (~9.5 MB).
               </li>
               <li>
-                If <code>N76 ProMax</code> does not appear in Bluefy’s scan list,
-                temporarily disconnect it from Wearfit Pro (or toggle it in iOS
-                Settings → Bluetooth) so the watch advertises BLE.
+                If <code>N76 ProMax</code> does not appear when scanning, temporarily
+                disconnect it from Wearfit Pro so the watch advertises BLE.
               </li>
               <li>
-                Tap any watchface → verify the <code>240×288</code> safety badge →
-                tap <strong>Flash to Watch</strong>. Keep Bluefy in the foreground
-                for ~10–40 seconds until the <code>STOP</code> packet finishes.
-              </li>
-              <li>
-                Wait ~15 seconds after 100% while the N76 Pro Max applies the new
-                watchface to external flash.
+                Tap any watchface, choose your colorway, and tap
+                <strong>Flash Watch</strong>. Keep Bluefy open for ~10–40s until
+                <code>STOP</code> completes, then wait ~15s while the watch applies it.
               </li>
             </ol>
           </article>
@@ -519,7 +631,7 @@
     </main>
 
     <!-- ====================================================================
-         BOTTOM TAB BAR (iPhone 16 Thumb Zone + Home Indicator Safe)
+         BOTTOM TAB BAR (iPhone 16 Thumb Zone)
          ==================================================================== -->
     <nav class="bottom-tabbar" aria-label="Mobile navigation">
       <div class="tabbar-list">
@@ -529,7 +641,7 @@
           data-nav-target="gallery"
           aria-current="page"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <rect x="3" y="3" width="7" height="7" rx="1.5" />
             <rect x="14" y="3" width="7" height="7" rx="1.5" />
             <rect x="3" y="14" width="7" height="7" rx="1.5" />
@@ -539,7 +651,7 @@
         </button>
 
         <button type="button" class="tab-btn" data-nav-target="watch">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <rect x="6" y="5" width="12" height="14" rx="3" />
             <path d="M9 5V2h6v3M9 19v3h6v-3M18 10h2v4h-2" />
           </svg>
@@ -547,7 +659,7 @@
         </button>
 
         <button type="button" class="tab-btn" data-nav-target="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
           </svg>
           <span>Offline</span>
@@ -556,7 +668,7 @@
     </nav>
 
     <!-- ====================================================================
-         DIALOG 1: WATCHFACE DETAIL & STAGE SHEET (Bottom Sheet on iPhone 16)
+         DIALOG 1: UNIFIED STUDIO STAGE SHEET (iPhone 16 Bottom Sheet)
          ==================================================================== -->
     <dialog
       id="face-sheet"
@@ -574,90 +686,103 @@
           type="button"
           class="icon-btn"
           id="sheet-close-btn"
-          aria-label="Close watchface details"
+          aria-label="Close watchface studio sheet"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
       </div>
 
       <div class="dialog-body">
-        <div class="stage-showcase">
-          <div class="watch-bezel watch-bezel--stage">
-            <div class="watch-screen">
-              <img
-                id="sheet-preview-img"
-                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                alt="Watchface preview"
-                width="240"
-                height="288"
-              >
-              <div
-                id="sheet-hotspot-layer"
-                class="hotspot-layer"
-                hidden
-                aria-hidden="true"
-              ></div>
+        <div class="stage-surface">
+          <div class="stage-watch-wrap">
+            <div class="stage-ambient-glow" id="sheet-ambient-glow" aria-hidden="true"></div>
+            <div class="stage-watch-bezel">
+              <div class="stage-watch-screen" id="sheet-watch-screen" data-aod="false">
+                <img
+                  id="sheet-preview-img"
+                  src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  alt="Watchface preview"
+                  width="240"
+                  height="288"
+                >
+                <div
+                  id="sheet-hotspot-layer"
+                  class="hotspot-layer"
+                  hidden
+                  aria-hidden="true"
+                ></div>
+              </div>
             </div>
           </div>
 
-          <div class="stage-controls">
-            <button
-              type="button"
-              class="btn btn--secondary"
-              id="sheet-motion-btn"
-              aria-pressed="true"
-              hidden
-            >
-              Animated
+          <!-- Floating Studio Pill Dock matching wf_app.py -->
+          <div class="pill-dock" role="group" aria-label="Watchface preview controls">
+            <button type="button" class="dock-pill-btn" id="sheet-motion-btn" aria-pressed="true" hidden>
+              Live
             </button>
-            <button
-              type="button"
-              class="btn btn--secondary"
-              id="sheet-hotspots-btn"
-              aria-pressed="false"
-              hidden
-            >
+            <button type="button" class="dock-pill-btn" id="sheet-aod-btn" aria-pressed="false">
+              AOD
+            </button>
+            <button type="button" class="dock-pill-btn" id="sheet-hotspots-btn" aria-pressed="false" hidden>
               Hotspots
             </button>
-            <button
-              type="button"
-              class="btn btn--secondary"
-              id="sheet-fav-btn"
-              aria-pressed="false"
-            >
+            <button type="button" class="dock-pill-btn" id="sheet-fav-btn" aria-pressed="false">
               Favorite
             </button>
           </div>
-
-          <div
-            id="sheet-variant-switcher"
-            class="variant-switcher"
-            role="group"
-            aria-label="Select colorway variant"
-            hidden
-          ></div>
         </div>
 
-        <div class="spec-pills" id="sheet-spec-pills"></div>
-        <p class="card-subtitle" id="sheet-description"></p>
-
-        <details class="disclosure" id="sheet-dryrun-details">
-          <summary>Inspect Packet Dry-Run (Zero BLE)</summary>
-          <div class="disclosure-body">
-            <button type="button" class="btn btn--secondary" id="sheet-dryrun-btn">
-              Run Client-Side Validation &amp; CRC Check
-            </button>
-            <pre class="code-log" id="sheet-dryrun-output" hidden></pre>
+        <div class="sheet-inspector-body">
+          <div class="inspector-section" id="sheet-variant-section" hidden>
+            <p class="section-header">Colorway</p>
+            <div
+              id="sheet-variant-row"
+              class="preset-chip-row"
+              role="group"
+              aria-label="Select colorway"
+            ></div>
           </div>
-        </details>
+
+          <div class="inspector-section">
+            <p class="section-header">Hardware Spec</p>
+            <div class="preset-chip-row" id="sheet-spec-pills"></div>
+          </div>
+
+          <p class="muted-note" id="sheet-description"></p>
+        </div>
       </div>
 
-      <div class="dialog-footer">
-        <button type="button" class="btn btn--accent btn--full" id="sheet-flash-btn">
-          Flash to N76 Pro Max
+      <!-- Pinned Inspector Footer matching wf_app.py -->
+      <div class="inspector-footer">
+        <button type="button" class="btn btn--primary btn--full" id="sheet-flash-btn">
+          Flash Watch
         </button>
+        <div class="footer-sec-row">
+          <button type="button" class="btn btn--secondary" id="sheet-verify-btn">
+            Verify
+          </button>
+          <button type="button" class="btn btn--secondary" id="sheet-dryrun-btn">
+            Dry-Run
+          </button>
+        </div>
+        <div class="drawer-hdr">
+          <button
+            type="button"
+            class="drawer-toggle"
+            id="sheet-activity-toggle"
+            aria-expanded="false"
+            aria-controls="sheet-activity-log"
+          >
+            Activity
+          </button>
+          <span class="dock-stats">
+            <span class="status-dot status-dot--ok" id="sheet-stats-dot" aria-hidden="true"></span>
+            <span id="sheet-stats-text">—</span>
+          </span>
+        </div>
+        <pre class="code-log" id="sheet-activity-log" hidden>Ready.</pre>
       </div>
     </dialog>
 
@@ -678,36 +803,28 @@
           id="flash-close-x"
           aria-label="Close flash dialog"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <div class="dialog-body">
-        <!-- Phase 1: Confirm -->
+      <div class="dialog-body dialog-body--padded">
         <div id="flash-phase-confirm" class="form-field">
-          <p class="card-subtitle" id="flash-confirm-summary"></p>
-          <div
-            class="validation-box"
-            id="flash-validation-box"
-            data-state="ok"
-          ></div>
+          <p class="muted-note" id="flash-confirm-summary"></p>
+          <div class="validation-box" id="flash-validation-box" data-state="ok"></div>
 
           <label class="checkbox-row">
             <input type="checkbox" id="flash-probe-only">
             <span>
-              <strong>Block-0 Safe Probe only</strong> — verify 0xB0 ACK on the
-              first 1 KB block then stop without overwriting your watchface
+              <strong>Block-0 Safe Probe</strong> — verify 0xB0 ACK on the first
+              1 KB block then stop without overwriting your watchface
             </span>
           </label>
         </div>
 
-        <!-- Phase 2: Live Transfer -->
         <div id="flash-phase-progress" class="form-field" hidden>
-          <p class="card-subtitle" id="flash-progress-status">
-            Preparing BLE transfer…
-          </p>
+          <p class="muted-note" id="flash-progress-status">Preparing BLE transfer…</p>
           <div class="progress-track" aria-hidden="true">
             <div class="progress-fill" id="flash-progress-fill"></div>
           </div>
@@ -725,33 +842,23 @@
               <span class="metric-value" id="flash-stat-speed">—</span>
             </div>
           </div>
-          <p class="form-hint" id="flash-progress-note">
-            Keep Bluefy open and your iPhone near the watch. Screen wake lock active.
+          <p class="form-hint">
+            Keep Bluefy in the foreground near your watch. Screen wake lock active.
           </p>
         </div>
 
-        <!-- Phase 3: Done / Error -->
         <div id="flash-phase-result" class="form-field" hidden>
-          <div
-            class="validation-box"
-            id="flash-result-box"
-            data-state="ok"
-          ></div>
+          <div class="validation-box" id="flash-result-box" data-state="ok"></div>
         </div>
       </div>
 
       <div class="dialog-footer">
         <div id="flash-footer-confirm" class="btn-row">
-          <button
-            type="button"
-            class="btn btn--secondary"
-            id="flash-cancel-btn"
-            autofocus
-          >
+          <button type="button" class="btn btn--secondary" id="flash-cancel-btn" autofocus>
             Cancel
           </button>
-          <button type="button" class="btn btn--accent" id="flash-start-btn">
-            Start Flash
+          <button type="button" class="btn btn--primary" id="flash-start-btn">
+            Flash Watch
           </button>
         </div>
 
@@ -790,16 +897,16 @@
           id="import-close-btn"
           aria-label="Close imported file preview"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
       </div>
 
       <div class="dialog-body">
-        <div class="stage-showcase">
-          <div class="watch-bezel watch-bezel--stage">
-            <div class="watch-screen">
+        <div class="stage-surface">
+          <div class="stage-watch-bezel">
+            <div class="stage-watch-screen">
               <canvas
                 id="import-preview-canvas"
                 width="240"
@@ -810,21 +917,14 @@
             </div>
           </div>
         </div>
-        <div
-          class="validation-box"
-          id="import-validation-box"
-          data-state="ok"
-        ></div>
+        <div class="sheet-inspector-body">
+          <div class="validation-box" id="import-validation-box" data-state="ok"></div>
+        </div>
       </div>
 
       <div class="dialog-footer">
-        <button
-          type="button"
-          class="btn btn--accent btn--full"
-          id="import-flash-btn"
-          disabled
-        >
-          Flash Imported .bin
+        <button type="button" class="btn btn--primary btn--full" id="import-flash-btn" disabled>
+          Flash Watch
         </button>
       </div>
     </dialog>
@@ -832,11 +932,7 @@
     <!-- ====================================================================
          TOAST NOTIFICATIONS REGION (popover="manual" + aria-live fallback)
          ==================================================================== -->
-    <section
-      id="toast-region"
-      class="toast-region"
-      aria-label="Notifications"
-    ></section>
+    <section id="toast-region" class="toast-region" aria-label="Notifications"></section>
     <p class="sr-only">Status announcements</p>
     <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
 

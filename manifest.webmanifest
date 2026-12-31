@@ -1,13 +1,13 @@
 {
-  "name": "N76 Watchface Studio",
+  "name": "N76 Studio",
   "short_name": "N76 Studio",
-  "description": "Offline-first BLE watchface switcher for N76 Pro Max designed for iPhone 16.",
+  "description": "Offline-first BLE watchface studio for N76 Pro Max unified with desktop N76 Studio.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#141416",
+  "theme_color": "#18181a",
   "categories": ["utilities", "lifestyle"],
   "icons": [
     {
