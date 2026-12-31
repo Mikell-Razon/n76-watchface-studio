@@ -1,0 +1,398 @@
+/**
+ * N76 Watchface Studio — Canonical Design Tokens
+ *
+ * Strictly enforces:
+ *  - Semantic light/dark color system (deep indigo-slate primary + warm amber accent)
+ *  - light-dark() with @media (prefers-color-scheme: dark) fallback
+ *  - <meta name="color-scheme"> override sync via :has()
+ *  - 8pt/4pt spatial scale, fluid modular typography, radii, shadows, and focus ring
+ */
+
+:root {
+  /* ==========================================================================
+     1. RAW LIGHT & DARK PALETTE PAIRS
+     ========================================================================== */
+  --raw-primary-light: #1e293b;
+  --raw-primary-hover-light: #0f172a;
+  --raw-primary-active-light: #020617;
+  --raw-primary-subtle-light: #f1f5f9;
+  --raw-primary-fg-light: #f8fafc;
+
+  --raw-primary-dark: #f8fafc;
+  --raw-primary-hover-dark: #ffffff;
+  --raw-primary-active-dark: #e2e8f0;
+  --raw-primary-subtle-dark: #1e293b;
+  --raw-primary-fg-dark: #0f172a;
+
+  --raw-accent-light: #b45309;        /* 5.0:1 on white (WCAG AA) */
+  --raw-accent-hover-light: #92400e;
+  --raw-accent-active-light: #78350f;
+  --raw-accent-subtle-light: #fef3c7;
+  --raw-accent-fg-light: #ffffff;
+
+  --raw-accent-dark: #f59e0b;         /* 9.6:1 on #090d16 (WCAG AAA) */
+  --raw-accent-hover-dark: #fbbf24;
+  --raw-accent-active-dark: #fcd34d;
+  --raw-accent-subtle-dark: #451a03;
+  --raw-accent-fg-dark: #0f172a;
+
+  --raw-canvas-light: #f8fafc;
+  --raw-base-light: #ffffff;
+  --raw-raised-light: #ffffff;
+  --raw-overlay-light: #ffffff;
+  --raw-sunken-light: #f1f5f9;
+  --raw-chrome-light: rgba(248, 250, 252, 0.88);
+
+  --raw-canvas-dark: #090d16;
+  --raw-base-dark: #0f172a;
+  --raw-raised-dark: #162033;
+  --raw-overlay-dark: #1e293b;
+  --raw-sunken-dark: #060910;
+  --raw-chrome-dark: rgba(9, 13, 22, 0.88);
+
+  --raw-text-primary-light: #0f172a;
+  --raw-text-secondary-light: #334155;
+  --raw-text-muted-light: #475569;    /* 7.5:1 on white (WCAG AAA) */
+  --raw-text-inverse-light: #ffffff;
+
+  --raw-text-primary-dark: #f8fafc;
+  --raw-text-secondary-dark: #cbd5e1;
+  --raw-text-muted-dark: #94a3b8;     /* 6.8:1 on #0f172a (WCAG AA+) */
+  --raw-text-inverse-dark: #0f172a;
+
+  --raw-border-subtle-light: rgba(15, 23, 42, 0.08);
+  --raw-border-default-light: rgba(15, 23, 42, 0.16);
+  --raw-border-strong-light: rgba(15, 23, 42, 0.28);
+  --raw-border-focus-light: #0369a1;
+
+  --raw-border-subtle-dark: rgba(248, 250, 252, 0.09);
+  --raw-border-default-dark: rgba(248, 250, 252, 0.18);
+  --raw-border-strong-dark: rgba(248, 250, 252, 0.30);
+  --raw-border-focus-dark: #38bdf8;
+
+  --raw-success-light: #15803d;
+  --raw-success-subtle-light: #dcfce7;
+  --raw-success-fg-light: #ffffff;
+
+  --raw-success-dark: #4ade80;
+  --raw-success-subtle-dark: rgba(21, 128, 61, 0.26);
+  --raw-success-fg-dark: #052e16;
+
+  --raw-warning-light: #b45309;
+  --raw-warning-subtle-light: #fef3c7;
+  --raw-warning-fg-light: #ffffff;
+
+  --raw-warning-dark: #fbbf24;
+  --raw-warning-subtle-dark: rgba(180, 83, 9, 0.28);
+  --raw-warning-fg-dark: #451a03;
+
+  --raw-danger-light: #b91c1c;
+  --raw-danger-subtle-light: #fee2e2;
+  --raw-danger-fg-light: #ffffff;
+
+  --raw-danger-dark: #f87171;
+  --raw-danger-subtle-dark: rgba(185, 28, 28, 0.28);
+  --raw-danger-fg-dark: #450a0a;
+
+  --raw-info-light: #0369a1;
+  --raw-info-subtle-light: #e0f2fe;
+  --raw-info-fg-light: #ffffff;
+
+  --raw-info-dark: #38bdf8;
+  --raw-info-subtle-dark: rgba(3, 105, 161, 0.28);
+  --raw-info-fg-dark: #082f49;
+
+  /* Watch hardware bezel tokens */
+  --raw-chassis-start-light: #334155;
+  --raw-chassis-end-light: #0f172a;
+  --raw-chassis-stroke-light: #64748b;
+  --raw-chassis-crown-light: #475569;
+
+  --raw-chassis-start-dark: #475569;
+  --raw-chassis-end-dark: #1e293b;
+  --raw-chassis-stroke-dark: #94a3b8;
+  --raw-chassis-crown-dark: #64748b;
+
+  --raw-screen-bg: #05070e;
+  --raw-backdrop-light: rgba(15, 23, 42, 0.48);
+  --raw-backdrop-dark: rgba(2, 6, 23, 0.72);
+  --raw-hotspot-stroke: #f59e0b;
+  --raw-hotspot-fill: rgba(245, 158, 11, 0.18);
+  --raw-hotspot-label-bg: rgba(9, 13, 22, 0.88);
+  --raw-hotspot-label-fg: #fef3c7;
+
+  /* ==========================================================================
+     2. SEMANTIC COLOR TOKENS (Baseline Fallback + light-dark() Upgrade)
+     ========================================================================== */
+  color-scheme: light dark;
+
+  --color-primary: var(--raw-primary-light);
+  --color-primary-hover: var(--raw-primary-hover-light);
+  --color-primary-active: var(--raw-primary-active-light);
+  --color-primary-subtle: var(--raw-primary-subtle-light);
+  --color-primary-foreground: var(--raw-primary-fg-light);
+
+  --color-accent: var(--raw-accent-light);
+  --color-accent-hover: var(--raw-accent-hover-light);
+  --color-accent-active: var(--raw-accent-active-light);
+  --color-accent-subtle: var(--raw-accent-subtle-light);
+  --color-accent-foreground: var(--raw-accent-fg-light);
+
+  --color-surface-canvas: var(--raw-canvas-light);
+  --color-surface-base: var(--raw-base-light);
+  --color-surface-raised: var(--raw-raised-light);
+  --color-surface-overlay: var(--raw-overlay-light);
+  --color-surface-sunken: var(--raw-sunken-light);
+  --color-surface-chrome: var(--raw-chrome-light);
+
+  --color-text-primary: var(--raw-text-primary-light);
+  --color-text-secondary: var(--raw-text-secondary-light);
+  --color-text-muted: var(--raw-text-muted-light);
+  --color-text-inverse: var(--raw-text-inverse-light);
+
+  --color-border-subtle: var(--raw-border-subtle-light);
+  --color-border-default: var(--raw-border-default-light);
+  --color-border-strong: var(--raw-border-strong-light);
+  --color-border-focus: var(--raw-border-focus-light);
+
+  --color-success: var(--raw-success-light);
+  --color-success-subtle: var(--raw-success-subtle-light);
+  --color-success-foreground: var(--raw-success-fg-light);
+
+  --color-warning: var(--raw-warning-light);
+  --color-warning-subtle: var(--raw-warning-subtle-light);
+  --color-warning-foreground: var(--raw-warning-fg-light);
+
+  --color-danger: var(--raw-danger-light);
+  --color-danger-subtle: var(--raw-danger-subtle-light);
+  --color-danger-foreground: var(--raw-danger-fg-light);
+
+  --color-info: var(--raw-info-light);
+  --color-info-subtle: var(--raw-info-subtle-light);
+  --color-info-foreground: var(--raw-info-fg-light);
+
+  --watch-chassis-start: var(--raw-chassis-start-light);
+  --watch-chassis-end: var(--raw-chassis-end-light);
+  --watch-chassis-stroke: var(--raw-chassis-stroke-light);
+  --watch-chassis-crown: var(--raw-chassis-crown-light);
+  --watch-screen-bg: var(--raw-screen-bg);
+  --color-backdrop: var(--raw-backdrop-light);
+
+  --color-hotspot-stroke: var(--raw-hotspot-stroke);
+  --color-hotspot-fill: var(--raw-hotspot-fill);
+  --color-hotspot-label-bg: var(--raw-hotspot-label-bg);
+  --color-hotspot-label-fg: var(--raw-hotspot-label-fg);
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -4px rgba(15, 23, 42, 0.06);
+  --shadow-watch: 0 10px 26px -6px rgba(15, 23, 42, 0.28), 0 2px 6px 0 rgba(15, 23, 42, 0.12);
+
+  /* Fallback for browsers without light-dark() */
+  @media (prefers-color-scheme: dark) {
+    --color-primary: var(--raw-primary-dark);
+    --color-primary-hover: var(--raw-primary-hover-dark);
+    --color-primary-active: var(--raw-primary-active-dark);
+    --color-primary-subtle: var(--raw-primary-subtle-dark);
+    --color-primary-foreground: var(--raw-primary-fg-dark);
+
+    --color-accent: var(--raw-accent-dark);
+    --color-accent-hover: var(--raw-accent-hover-dark);
+    --color-accent-active: var(--raw-accent-active-dark);
+    --color-accent-subtle: var(--raw-accent-subtle-dark);
+    --color-accent-foreground: var(--raw-accent-fg-dark);
+
+    --color-surface-canvas: var(--raw-canvas-dark);
+    --color-surface-base: var(--raw-base-dark);
+    --color-surface-raised: var(--raw-raised-dark);
+    --color-surface-overlay: var(--raw-overlay-dark);
+    --color-surface-sunken: var(--raw-sunken-dark);
+    --color-surface-chrome: var(--raw-chrome-dark);
+
+    --color-text-primary: var(--raw-text-primary-dark);
+    --color-text-secondary: var(--raw-text-secondary-dark);
+    --color-text-muted: var(--raw-text-muted-dark);
+    --color-text-inverse: var(--raw-text-inverse-dark);
+
+    --color-border-subtle: var(--raw-border-subtle-dark);
+    --color-border-default: var(--raw-border-default-dark);
+    --color-border-strong: var(--raw-border-strong-dark);
+    --color-border-focus: var(--raw-border-focus-dark);
+
+    --color-success: var(--raw-success-dark);
+    --color-success-subtle: var(--raw-success-subtle-dark);
+    --color-success-foreground: var(--raw-success-fg-dark);
+
+    --color-warning: var(--raw-warning-dark);
+    --color-warning-subtle: var(--raw-warning-subtle-dark);
+    --color-warning-foreground: var(--raw-warning-fg-dark);
+
+    --color-danger: var(--raw-danger-dark);
+    --color-danger-subtle: var(--raw-danger-subtle-dark);
+    --color-danger-foreground: var(--raw-danger-fg-dark);
+
+    --color-info: var(--raw-info-dark);
+    --color-info-subtle: var(--raw-info-subtle-dark);
+    --color-info-foreground: var(--raw-info-fg-dark);
+
+    --watch-chassis-start: var(--raw-chassis-start-dark);
+    --watch-chassis-end: var(--raw-chassis-end-dark);
+    --watch-chassis-stroke: var(--raw-chassis-stroke-dark);
+    --watch-chassis-crown: var(--raw-chassis-crown-dark);
+    --color-backdrop: var(--raw-backdrop-dark);
+
+    --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.32);
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.42), 0 1px 2px -1px rgba(0, 0, 0, 0.32);
+    --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.48), 0 2px 4px -2px rgba(0, 0, 0, 0.36);
+    --shadow-lg: 0 16px 32px -6px rgba(0, 0, 0, 0.65), 0 6px 12px -4px rgba(0, 0, 0, 0.45);
+    --shadow-watch: 0 12px 30px -6px rgba(0, 0, 0, 0.72), 0 2px 8px 0 rgba(0, 0, 0, 0.5);
+  }
+
+  /* Modern CSS light-dark(): automatically follows <meta name="color-scheme"> override */
+  @supports (color: light-dark(white, black)) {
+    --color-primary: light-dark(var(--raw-primary-light), var(--raw-primary-dark));
+    --color-primary-hover: light-dark(var(--raw-primary-hover-light), var(--raw-primary-hover-dark));
+    --color-primary-active: light-dark(var(--raw-primary-active-light), var(--raw-primary-active-dark));
+    --color-primary-subtle: light-dark(var(--raw-primary-subtle-light), var(--raw-primary-subtle-dark));
+    --color-primary-foreground: light-dark(var(--raw-primary-fg-light), var(--raw-primary-fg-dark));
+
+    --color-accent: light-dark(var(--raw-accent-light), var(--raw-accent-dark));
+    --color-accent-hover: light-dark(var(--raw-accent-hover-light), var(--raw-accent-hover-dark));
+    --color-accent-active: light-dark(var(--raw-accent-active-light), var(--raw-accent-active-dark));
+    --color-accent-subtle: light-dark(var(--raw-accent-subtle-light), var(--raw-accent-subtle-dark));
+    --color-accent-foreground: light-dark(var(--raw-accent-fg-light), var(--raw-accent-fg-dark));
+
+    --color-surface-canvas: light-dark(var(--raw-canvas-light), var(--raw-canvas-dark));
+    --color-surface-base: light-dark(var(--raw-base-light), var(--raw-base-dark));
+    --color-surface-raised: light-dark(var(--raw-raised-light), var(--raw-raised-dark));
+    --color-surface-overlay: light-dark(var(--raw-overlay-light), var(--raw-overlay-dark));
+    --color-surface-sunken: light-dark(var(--raw-sunken-light), var(--raw-sunken-dark));
+    --color-surface-chrome: light-dark(var(--raw-chrome-light), var(--raw-chrome-dark));
+
+    --color-text-primary: light-dark(var(--raw-text-primary-light), var(--raw-text-primary-dark));
+    --color-text-secondary: light-dark(var(--raw-text-secondary-light), var(--raw-text-secondary-dark));
+    --color-text-muted: light-dark(var(--raw-text-muted-light), var(--raw-text-muted-dark));
+    --color-text-inverse: light-dark(var(--raw-text-inverse-light), var(--raw-text-inverse-dark));
+
+    --color-border-subtle: light-dark(var(--raw-border-subtle-light), var(--raw-border-subtle-dark));
+    --color-border-default: light-dark(var(--raw-border-default-light), var(--raw-border-default-dark));
+    --color-border-strong: light-dark(var(--raw-border-strong-light), var(--raw-border-strong-dark));
+    --color-border-focus: light-dark(var(--raw-border-focus-light), var(--raw-border-focus-dark));
+
+    --color-success: light-dark(var(--raw-success-light), var(--raw-success-dark));
+    --color-success-subtle: light-dark(var(--raw-success-subtle-light), var(--raw-success-subtle-dark));
+    --color-success-foreground: light-dark(var(--raw-success-fg-light), var(--raw-success-fg-dark));
+
+    --color-warning: light-dark(var(--raw-warning-light), var(--raw-warning-dark));
+    --color-warning-subtle: light-dark(var(--raw-warning-subtle-light), var(--raw-warning-subtle-dark));
+    --color-warning-foreground: light-dark(var(--raw-warning-fg-light), var(--raw-warning-fg-dark));
+
+    --color-danger: light-dark(var(--raw-danger-light), var(--raw-danger-dark));
+    --color-danger-subtle: light-dark(var(--raw-danger-subtle-light), var(--raw-danger-subtle-dark));
+    --color-danger-foreground: light-dark(var(--raw-danger-fg-light), var(--raw-danger-fg-dark));
+
+    --color-info: light-dark(var(--raw-info-light), var(--raw-info-dark));
+    --color-info-subtle: light-dark(var(--raw-info-subtle-light), var(--raw-info-subtle-dark));
+    --color-info-foreground: light-dark(var(--raw-info-fg-light), var(--raw-info-fg-dark));
+
+    --watch-chassis-start: light-dark(var(--raw-chassis-start-light), var(--raw-chassis-start-dark));
+    --watch-chassis-end: light-dark(var(--raw-chassis-end-light), var(--raw-chassis-end-dark));
+    --watch-chassis-stroke: light-dark(var(--raw-chassis-stroke-light), var(--raw-chassis-stroke-dark));
+    --watch-chassis-crown: light-dark(var(--raw-chassis-crown-light), var(--raw-chassis-crown-dark));
+    --color-backdrop: light-dark(var(--raw-backdrop-light), var(--raw-backdrop-dark));
+  }
+
+  /* Sync CSS color-scheme property with <meta name="color-scheme"> override */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.32);
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.42), 0 1px 2px -1px rgba(0, 0, 0, 0.32);
+    --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.48), 0 2px 4px -2px rgba(0, 0, 0, 0.36);
+    --shadow-lg: 0 16px 32px -6px rgba(0, 0, 0, 0.65), 0 6px 12px -4px rgba(0, 0, 0, 0.45);
+    --shadow-watch: 0 12px 30px -6px rgba(0, 0, 0, 0.72), 0 2px 8px 0 rgba(0, 0, 0, 0.5);
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+    --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+    --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -4px rgba(15, 23, 42, 0.06);
+    --shadow-watch: 0 10px 26px -6px rgba(15, 23, 42, 0.28), 0 2px 6px 0 rgba(15, 23, 42, 0.12);
+  }
+
+  /* ==========================================================================
+     3. TYPOGRAPHY SYSTEM
+     ========================================================================== */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Compact Display", "Inter", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Fira Code", monospace;
+
+  --font-size-xs: 0.75rem;      /* 12px */
+  --font-size-sm: 0.875rem;     /* 14px */
+  --font-size-base: 1rem;       /* 16px (prevents iOS auto-zoom on inputs) */
+  --font-size-md: 1.125rem;     /* 18px */
+  --font-size-lg: 1.25rem;      /* 20px */
+  --font-size-xl: 1.5rem;       /* 24px */
+  --font-size-2xl: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --leading-none: 1;
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.06em;
+  --measure-prose: 65ch;
+
+  /* ==========================================================================
+     4. SPATIAL RHYTHM (8pt Base with 4pt Micro-Steps)
+     ========================================================================== */
+  --space-0: 0;
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+
+  /* Component & Viewport Constraints */
+  --touch-target: 2.75rem; /* 44px WCAG 2.5.5 / iOS HIG minimum */
+  --container-xl: 75rem;   /* 1200px desktop max */
+  --tabbar-height: 4rem;   /* 64px */
+  --header-height: 3.5rem; /* 56px */
+
+  /* ==========================================================================
+     5. BORDER RADII
+     ========================================================================== */
+  --radius-none: 0;
+  --radius-sm: 0.25rem;  /* 4px */
+  --radius-md: 0.5rem;   /* 8px */
+  --radius-lg: 0.75rem;  /* 12px */
+  --radius-xl: 1rem;     /* 16px */
+  --radius-2xl: 1.5rem;  /* 24px */
+  --radius-watch-outer: 1.625rem; /* 26px outer chassis */
+  --radius-watch-inner: 1.25rem;  /* 20px inner screen (outer - 6px bezel) */
+  --radius-full: 9999px;
+
+  /* ==========================================================================
+     6. FOCUS & MOTION
+     ========================================================================== */
+  --focus-ring: 0 0 0 2px var(--color-surface-base), 0 0 0 4px var(--color-border-focus);
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-sheet: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  accent-color: var(--color-accent);
+}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="chassis" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B455B"/>
+      <stop offset="100%" stop-color="#151A26"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1525"/>
+      <stop offset="100%" stop-color="#05070E"/>
+    </linearGradient>
+  </defs>
+  <!-- Watch Straps -->
+  <rect x="40" y="4" width="48" height="22" rx="8" fill="#1E293B"/>
+  <rect x="40" y="102" width="48" height="22" rx="8" fill="#1E293B"/>
+  <!-- Digital Crown -->
+  <rect x="100" y="42" width="10" height="22" rx="4" fill="#64748B"/>
+  <rect x="101" y="70" width="6" height="20" rx="3" fill="#475569"/>
+  <!-- Chassis -->
+  <rect x="20" y="16" width="84" height="96" rx="24" fill="url(#chassis)" stroke="#64748B" stroke-width="2.5"/>
+  <!-- Screen -->
+  <rect x="27" y="23" width="70" height="82" rx="18" fill="url(#screen)"/>
+  <!-- Activity Rings Accent -->
+  <circle cx="62" cy="64" r="24" fill="none" stroke="#FA114F" stroke-width="4.5" stroke-dasharray="120 40" stroke-linecap="round"/>
+  <circle cx="62" cy="64" r="17" fill="none" stroke="#92E82A" stroke-width="4.5" stroke-dasharray="85 30" stroke-linecap="round"/>
+  <circle cx="62" cy="64" r="10" fill="none" stroke="#00D5FA" stroke-width="4.5" stroke-dasharray="50 20" stroke-linecap="round"/>
+  <!-- Watch Hands -->
+  <line x1="62" y1="64" x2="48" y2="54" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="62" y1="64" x2="80" y2="51" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="62" cy="64" r="3.5" fill="#FF453A"/>
+</svg>

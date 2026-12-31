@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    >
+    <meta name="color-scheme" content="light dark">
+    <script>
+      try {
+        document.querySelector('meta[name="color-scheme"]').content =
+          localStorage.getItem("color-scheme") ?? "light dark";
+      } catch {}
+    </script>
+    <meta
+      name="theme-color"
+      content="#f8fafc"
+      media="(prefers-color-scheme: light)"
+    >
+    <meta
+      name="theme-color"
+      content="#090d16"
+      media="(prefers-color-scheme: dark)"
+    >
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    >
+    <meta name="apple-mobile-web-app-title" content="N76 Studio">
+    <meta
+      name="description"
+      content="Offline-first BLE watchface studio for N76 Pro Max designed for iPhone 16."
+    >
+
+    <title>N76 Studio — iPhone Watchface Switcher</title>
+
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+
+    <link rel="stylesheet" href="./css/tokens.css">
+    <link rel="stylesheet" href="./css/app.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to watchfaces</a>
+
+    <!-- ====================================================================
+         STICKY TOP HEADER (Dynamic Island Safe)
+         ==================================================================== -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-lockup">
+          <img
+            class="brand-mark"
+            src="./icons/icon-192.png"
+            alt=""
+            width="32"
+            height="32"
+          >
+          <div class="brand-copy">
+            <h1 class="brand-title">N76 Studio</h1>
+            <p class="brand-subtitle" id="header-subtitle">
+              240×288 BLE Watchfaces
+            </p>
+          </div>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Desktop navigation">
+          <button
+            type="button"
+            class="desktop-nav-btn"
+            data-nav-target="gallery"
+            aria-current="page"
+          >
+            Gallery
+          </button>
+          <button
+            type="button"
+            class="desktop-nav-btn"
+            data-nav-target="watch"
+          >
+            Watch
+          </button>
+          <button
+            type="button"
+            class="desktop-nav-btn"
+            data-nav-target="settings"
+          >
+            Offline &amp; Settings
+          </button>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="ble-pill"
+            id="header-ble-btn"
+            data-state="disconnected"
+            aria-label="Connect to N76 Pro Max smartwatch over Bluetooth"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="header-ble-label">Connect</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         MAIN CONTENT VIEWS
+         ==================================================================== -->
+    <main id="main-content" class="app-main">
+      <!-- iOS Safari Web Bluetooth Guidance Banner -->
+      <aside class="env-banner" id="safari-ble-banner" hidden aria-label="iOS Bluetooth browser notice">
+        <div class="env-banner-head">
+          <p class="env-banner-title">Open in Bluefy to Flash Over Bluetooth</p>
+          <button
+            type="button"
+            class="icon-btn"
+            id="dismiss-banner-btn"
+            aria-label="Dismiss Bluetooth browser notice"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <p class="env-banner-copy">
+          iOS Safari does not expose Web Bluetooth. You can browse, preview, and
+          dry-run every watchface here, then open this exact URL in
+          <strong>Bluefy</strong> (free on the App Store) to flash directly to
+          your N76 Pro Max with zero laptop required.
+        </p>
+        <div class="env-banner-actions">
+          <a
+            class="btn btn--primary"
+            href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Get Bluefy on App Store
+          </a>
+          <button type="button" class="btn btn--secondary" id="copy-url-btn">
+            Copy Page URL
+          </button>
+        </div>
+      </aside>
+
+      <!-- ------------------------------------------------------------------
+           VIEW 1: WATCHFACE GALLERY (Default iPhone 16 Home)
+           ------------------------------------------------------------------ -->
+      <section
+        id="view-gallery"
+        class="view-panel"
+        data-active="true"
+        aria-labelledby="gallery-heading"
+      >
+        <h2 id="gallery-heading" class="sr-only">Watchface Gallery</h2>
+
+        <div class="gallery-toolbar">
+          <div class="search-row">
+            <div class="search-field">
+              <label for="face-search" class="sr-only">Search watchfaces</label>
+              <svg
+                class="search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                id="face-search"
+                class="search-input"
+                type="search"
+                placeholder="Search 44 watchfaces…"
+                autocomplete="off"
+                spellcheck="false"
+              >
+              <button
+                type="button"
+                id="face-search-clear"
+                class="search-clear"
+                aria-label="Clear search"
+                hidden
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="chip-strip" role="group" aria-label="Filter watchfaces">
+            <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">
+              All
+            </button>
+            <button type="button" class="filter-chip" data-filter="custom" aria-pressed="false">
+              Saved Custom
+            </button>
+            <button type="button" class="filter-chip" data-filter="favorites" aria-pressed="false">
+              Favorites
+            </button>
+            <button type="button" class="filter-chip" data-filter="analog" aria-pressed="false">
+              Analog
+            </button>
+            <button type="button" class="filter-chip" data-filter="digital" aria-pressed="false">
+              Digital
+            </button>
+            <button type="button" class="filter-chip" data-filter="animated" aria-pressed="false">
+              Animated
+            </button>
+          </div>
+        </div>
+
+        <div class="gallery-meta-row">
+          <p id="gallery-count">Loading watchfaces…</p>
+          <p id="gallery-offline-badge">Offline vault ready</p>
+        </div>
+
+        <div id="face-grid" class="face-grid" aria-live="polite"></div>
+      </section>
+
+      <!-- ------------------------------------------------------------------
+           VIEW 2: WATCH BLE CONTROL & CUSTOM .BIN IMPORTER
+           ------------------------------------------------------------------ -->
+      <section
+        id="view-watch"
+        class="view-panel"
+        data-active="false"
+        aria-labelledby="watch-heading"
+      >
+        <div class="section-stack">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="watch-heading" class="card-title">N76 Pro Max</h2>
+                <p class="card-subtitle" id="watch-status-copy">
+                  Not connected · Tap Connect to scan over BLE
+                </p>
+              </div>
+              <span class="pill pill--muted" id="watch-conn-badge">Offline</span>
+            </div>
+
+            <div class="telemetry-grid">
+              <div class="metric-box">
+                <span class="metric-label">Battery</span>
+                <span class="metric-value" id="metric-battery">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Firmware</span>
+                <span class="metric-value" id="metric-firmware">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Display</span>
+                <span class="metric-value" id="metric-screen">240×288</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Last Flashed</span>
+                <span class="metric-value" id="metric-last-face">None</span>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn--primary" id="watch-connect-btn">
+                Connect Watch
+              </button>
+              <button
+                type="button"
+                class="btn btn--secondary"
+                id="watch-connect-all-btn"
+              >
+                Scan All BLE Devices
+              </button>
+              <button
+                type="button"
+                class="btn btn--secondary"
+                id="watch-disconnect-btn"
+                hidden
+              >
+                Disconnect
+              </button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div>
+              <h3 class="card-title">Quick Watch Actions</h3>
+              <p class="card-subtitle">
+                Harmless Nordic UART commands verified on HS6621 v1.04
+              </p>
+            </div>
+
+            <div class="action-grid">
+              <button type="button" class="btn btn--secondary" id="cmd-time-btn" disabled>
+                Sync Time
+              </button>
+              <button type="button" class="btn btn--secondary" id="cmd-battery-btn" disabled>
+                Battery
+              </button>
+              <button type="button" class="btn btn--secondary" id="cmd-find-btn" disabled>
+                Find Watch
+              </button>
+              <button type="button" class="btn btn--secondary" id="cmd-info-btn" disabled>
+                Watch Info
+              </button>
+            </div>
+
+            <form id="notify-form" class="form-field">
+              <label for="notify-text" class="form-label">Send Test Notification</label>
+              <div class="btn-row">
+                <input
+                  id="notify-text"
+                  class="text-input"
+                  type="text"
+                  maxlength="60"
+                  placeholder="Hello from iPhone 16"
+                  value="iPhone BLE OK"
+                >
+                <button
+                  type="submit"
+                  class="btn btn--primary"
+                  id="cmd-notify-btn"
+                  disabled
+                >
+                  Send Alert
+                </button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div>
+              <h3 class="card-title">Import Custom .bin from Files</h3>
+              <p class="card-subtitle">
+                Pick any 240×288 Wearfit <code>.bin</code> from your iPhone Files app.
+                Every file is verified for geometry, palette bounds, and safe
+                <code>screenConfig</code> before flashing.
+              </p>
+            </div>
+            <label for="custom-bin-input" class="sr-only">
+              Choose a .bin watchface file
+            </label>
+            <input
+              id="custom-bin-input"
+              type="file"
+              accept=".bin,application/octet-stream"
+              hidden
+            >
+            <button type="button" class="btn btn--secondary btn--full" id="import-bin-btn">
+              Choose .bin File from iPhone
+            </button>
+          </article>
+
+          <article class="card">
+            <details class="disclosure">
+              <summary>iOS CoreBluetooth Transfer Tuning</summary>
+              <div class="disclosure-body">
+                <div class="form-field">
+                  <label for="ble-frame-select" class="form-label">
+                    0xAF Frame Payload Size
+                  </label>
+                  <select id="ble-frame-select" class="select-input">
+                    <option value="168">168 B (Fastest — 517B MTU)</option>
+                    <option value="120">120 B (Recommended for iPhone / Bluefy)</option>
+                    <option value="60">60 B (Conservative MTU)</option>
+                    <option value="20">20 B (Ultra-Safe Baseline ATT)</option>
+                  </select>
+                  <p class="form-hint">
+                    If block ACKs time out on iOS CoreBluetooth, step down to 60 B or 20 B.
+                  </p>
+                </div>
+
+                <div class="form-field">
+                  <label for="ble-delay-select" class="form-label">
+                    Inter-Frame Pacing Delay
+                  </label>
+                  <select id="ble-delay-select" class="select-input">
+                    <option value="6">6 ms (Fast — matches ble_upload.py)</option>
+                    <option value="10">10 ms (Recommended for iPhone / Bluefy)</option>
+                    <option value="16">16 ms (Gentle queue pacing)</option>
+                    <option value="25">25 ms (Maximum stability)</option>
+                  </select>
+                </div>
+              </div>
+            </details>
+          </article>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------------
+           VIEW 3: OFFLINE VAULT, APPEARANCE, LOG & iPHONE GUIDE
+           ------------------------------------------------------------------ -->
+      <section
+        id="view-settings"
+        class="view-panel"
+        data-active="false"
+        aria-labelledby="settings-heading"
+      >
+        <div class="section-stack">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="settings-heading" class="card-title">Offline Watchface Vault</h2>
+                <p class="card-subtitle" id="offline-status-text">
+                  Cache all 44 watchfaces locally on your iPhone 16 so you can swap
+                  faces anywhere with zero signal.
+                </p>
+              </div>
+              <span class="pill pill--info" id="offline-count-pill">0 cached</span>
+            </div>
+
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="offline-progress-fill"></div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn--accent" id="cache-all-btn">
+                Download All for Offline
+              </button>
+              <button type="button" class="btn btn--secondary" id="clear-cache-btn">
+                Clear Cache
+              </button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div>
+              <h3 class="card-title">Appearance</h3>
+              <p class="card-subtitle" id="theme-status-copy">
+                Follows your iPhone 16 system setting by default.
+              </p>
+            </div>
+            <div
+              class="segmented-group"
+              role="group"
+              aria-label="Color scheme preference"
+            >
+              <button
+                type="button"
+                class="segmented-btn"
+                data-theme-choice="system"
+                aria-pressed="true"
+              >
+                System
+              </button>
+              <button
+                type="button"
+                class="segmented-btn"
+                data-theme-choice="light"
+                aria-pressed="false"
+              >
+                Light
+              </button>
+              <button
+                type="button"
+                class="segmented-btn"
+                data-theme-choice="dark"
+                aria-pressed="false"
+              >
+                Dark
+              </button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">BLE Activity Log</h3>
+                <p class="card-subtitle">
+                  Live record of validations, commands, and 0xB0 block ACKs
+                </p>
+              </div>
+              <button type="button" class="btn btn--ghost" id="clear-log-btn">
+                Clear
+              </button>
+            </div>
+            <pre class="code-log" id="ble-activity-log">Ready.</pre>
+          </article>
+
+          <article class="card">
+            <div>
+              <h3 class="card-title">iPhone 16 On-the-Go Checklist</h3>
+              <p class="card-subtitle">
+                How to switch watchfaces cleanly without a laptop
+              </p>
+            </div>
+            <ol class="guide-list">
+              <li>
+                Open your hosted HTTPS link in <strong>Bluefy</strong> on your
+                iPhone 16 and tap <strong>Download All for Offline</strong> above
+                once while on Wi-Fi (~9.5 MB total).
+              </li>
+              <li>
+                If <code>N76 ProMax</code> does not appear in Bluefy’s scan list,
+                temporarily disconnect it from Wearfit Pro (or toggle it in iOS
+                Settings → Bluetooth) so the watch advertises BLE.
+              </li>
+              <li>
+                Tap any watchface → verify the <code>240×288</code> safety badge →
+                tap <strong>Flash to Watch</strong>. Keep Bluefy in the foreground
+                for ~10–40 seconds until the <code>STOP</code> packet finishes.
+              </li>
+              <li>
+                Wait ~15 seconds after 100% while the N76 Pro Max applies the new
+                watchface to external flash.
+              </li>
+            </ol>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- ====================================================================
+         BOTTOM TAB BAR (iPhone 16 Thumb Zone + Home Indicator Safe)
+         ==================================================================== -->
+    <nav class="bottom-tabbar" aria-label="Mobile navigation">
+      <div class="tabbar-list">
+        <button
+          type="button"
+          class="tab-btn"
+          data-nav-target="gallery"
+          aria-current="page"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>Gallery</span>
+        </button>
+
+        <button type="button" class="tab-btn" data-nav-target="watch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="6" y="5" width="12" height="14" rx="3" />
+            <path d="M9 5V2h6v3M9 19v3h6v-3M18 10h2v4h-2" />
+          </svg>
+          <span>Watch</span>
+        </button>
+
+        <button type="button" class="tab-btn" data-nav-target="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+          </svg>
+          <span>Offline</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ====================================================================
+         DIALOG 1: WATCHFACE DETAIL & STAGE SHEET (Bottom Sheet on iPhone 16)
+         ==================================================================== -->
+    <dialog
+      id="face-sheet"
+      class="sheet-dialog"
+      closedby="any"
+      aria-labelledby="sheet-title"
+    >
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="dialog-head">
+        <div>
+          <h1 id="sheet-title" class="dialog-title">Watchface</h1>
+          <p class="form-hint" id="sheet-subtitle"></p>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          id="sheet-close-btn"
+          aria-label="Close watchface details"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="stage-showcase">
+          <div class="watch-bezel watch-bezel--stage">
+            <div class="watch-screen">
+              <img
+                id="sheet-preview-img"
+                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                alt="Watchface preview"
+                width="240"
+                height="288"
+              >
+              <div
+                id="sheet-hotspot-layer"
+                class="hotspot-layer"
+                hidden
+                aria-hidden="true"
+              ></div>
+            </div>
+          </div>
+
+          <div class="stage-controls">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              id="sheet-motion-btn"
+              aria-pressed="true"
+              hidden
+            >
+              Animated
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary"
+              id="sheet-hotspots-btn"
+              aria-pressed="false"
+              hidden
+            >
+              Hotspots
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary"
+              id="sheet-fav-btn"
+              aria-pressed="false"
+            >
+              Favorite
+            </button>
+          </div>
+
+          <div
+            id="sheet-variant-switcher"
+            class="variant-switcher"
+            role="group"
+            aria-label="Select colorway variant"
+            hidden
+          ></div>
+        </div>
+
+        <div class="spec-pills" id="sheet-spec-pills"></div>
+        <p class="card-subtitle" id="sheet-description"></p>
+
+        <details class="disclosure" id="sheet-dryrun-details">
+          <summary>Inspect Packet Dry-Run (Zero BLE)</summary>
+          <div class="disclosure-body">
+            <button type="button" class="btn btn--secondary" id="sheet-dryrun-btn">
+              Run Client-Side Validation &amp; CRC Check
+            </button>
+            <pre class="code-log" id="sheet-dryrun-output" hidden></pre>
+          </div>
+        </details>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn--accent btn--full" id="sheet-flash-btn">
+          Flash to N76 Pro Max
+        </button>
+      </div>
+    </dialog>
+
+    <!-- ====================================================================
+         DIALOG 2: PRE-FLASH CONFIRMATION & LIVE BLE TRANSFER MODAL
+         ==================================================================== -->
+    <dialog
+      id="flash-dialog"
+      class="modal-dialog"
+      closedby="closerequest"
+      aria-labelledby="flash-title"
+    >
+      <div class="dialog-head">
+        <h1 id="flash-title" class="dialog-title">Confirm Watchface Flash</h1>
+        <button
+          type="button"
+          class="icon-btn"
+          id="flash-close-x"
+          aria-label="Close flash dialog"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <!-- Phase 1: Confirm -->
+        <div id="flash-phase-confirm" class="form-field">
+          <p class="card-subtitle" id="flash-confirm-summary"></p>
+          <div
+            class="validation-box"
+            id="flash-validation-box"
+            data-state="ok"
+          ></div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="flash-probe-only">
+            <span>
+              <strong>Block-0 Safe Probe only</strong> — verify 0xB0 ACK on the
+              first 1 KB block then stop without overwriting your watchface
+            </span>
+          </label>
+        </div>
+
+        <!-- Phase 2: Live Transfer -->
+        <div id="flash-phase-progress" class="form-field" hidden>
+          <p class="card-subtitle" id="flash-progress-status">
+            Preparing BLE transfer…
+          </p>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="flash-progress-fill"></div>
+          </div>
+          <div class="transfer-stats">
+            <div class="metric-box">
+              <span class="metric-label">Progress</span>
+              <span class="metric-value" id="flash-stat-pct">0%</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Blocks</span>
+              <span class="metric-value" id="flash-stat-blocks">0/0</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Speed</span>
+              <span class="metric-value" id="flash-stat-speed">—</span>
+            </div>
+          </div>
+          <p class="form-hint" id="flash-progress-note">
+            Keep Bluefy open and your iPhone near the watch. Screen wake lock active.
+          </p>
+        </div>
+
+        <!-- Phase 3: Done / Error -->
+        <div id="flash-phase-result" class="form-field" hidden>
+          <div
+            class="validation-box"
+            id="flash-result-box"
+            data-state="ok"
+          ></div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <div id="flash-footer-confirm" class="btn-row">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            id="flash-cancel-btn"
+            autofocus
+          >
+            Cancel
+          </button>
+          <button type="button" class="btn btn--accent" id="flash-start-btn">
+            Start Flash
+          </button>
+        </div>
+
+        <div id="flash-footer-progress" class="btn-row" hidden>
+          <button type="button" class="btn btn--danger btn--full" id="flash-abort-btn">
+            Abort Transfer Safely
+          </button>
+        </div>
+
+        <div id="flash-footer-result" class="btn-row" hidden>
+          <button type="button" class="btn btn--primary btn--full" id="flash-done-btn">
+            Done
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ====================================================================
+         DIALOG 3: IMPORTED CUSTOM .BIN INSPECTOR
+         ==================================================================== -->
+    <dialog
+      id="import-dialog"
+      class="sheet-dialog"
+      closedby="any"
+      aria-labelledby="import-title"
+    >
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="dialog-head">
+        <div>
+          <h1 id="import-title" class="dialog-title">Imported .bin</h1>
+          <p class="form-hint" id="import-subtitle"></p>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          id="import-close-btn"
+          aria-label="Close imported file preview"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="stage-showcase">
+          <div class="watch-bezel watch-bezel--stage">
+            <div class="watch-screen">
+              <canvas
+                id="import-preview-canvas"
+                width="240"
+                height="288"
+                role="img"
+                aria-label="Decoded watchface preview"
+              ></canvas>
+            </div>
+          </div>
+        </div>
+        <div
+          class="validation-box"
+          id="import-validation-box"
+          data-state="ok"
+        ></div>
+      </div>
+
+      <div class="dialog-footer">
+        <button
+          type="button"
+          class="btn btn--accent btn--full"
+          id="import-flash-btn"
+          disabled
+        >
+          Flash Imported .bin
+        </button>
+      </div>
+    </dialog>
+
+    <!-- ====================================================================
+         TOAST NOTIFICATIONS REGION (popover="manual" + aria-live fallback)
+         ==================================================================== -->
+    <section
+      id="toast-region"
+      class="toast-region"
+      aria-label="Notifications"
+    ></section>
+    <p class="sr-only">Status announcements</p>
+    <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

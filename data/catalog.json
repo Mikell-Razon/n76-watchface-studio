@@ -1,0 +1,2755 @@
+{
+  "version": "01fba3c97f",
+  "generatedAt": "2026-12-31T01:26:37+00:00",
+  "device": {
+    "name": "N76 ProMax",
+    "width": 240,
+    "height": 288,
+    "maxBinSize": 480000,
+    "estBytesPerSec": 8600
+  },
+  "stats": {
+    "faceCount": 44,
+    "customFaceCount": 10,
+    "variantCount": 54,
+    "totalBinBytes": 7609789,
+    "totalAssetBytes": 9999587
+  },
+  "faces": [
+    {
+      "index": 1,
+      "slug": "activity_analog",
+      "name": "Activity Analog",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "watchOS Activity Analog — 3 concentric Move/Exercise/Stand rings with rounded cap shadows beneath 12 white radial hour batons, classic Apple pill hands, and 0xFD cap shimmer",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 0,
+          "y": 0,
+          "w": 72,
+          "h": 64
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 168,
+          "y": 0,
+          "w": 72,
+          "h": 64
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 42,
+          "y": 66,
+          "w": 156,
+          "h": 156
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 50,
+          "y": 246,
+          "w": 140,
+          "h": 42
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/activity_analog.bin",
+          "preview": "assets/faces/activity_analog.png",
+          "gif": "assets/faces/activity_analog.gif",
+          "size": 99810,
+          "components": 28,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 12,
+          "sha256": "7b15400212a8",
+          "swatches": [
+            "#000000",
+            "#FF9500",
+            "#FFFFFF",
+            "#FA114F"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "slug": "activity_digital",
+      "name": "Activity Digital",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 Activity Digital — crisp right-aligned tabular HH:MM:SS, auto-themed concentric Activity rings with cap shadows & 0xFD glint pulse, stacked Move/Exercise/Stand stats, and weather telemetry",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 10,
+          "y": 8,
+          "w": 68,
+          "h": 64
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 162,
+          "y": 8,
+          "w": 68,
+          "h": 64
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 8,
+          "y": 124,
+          "w": 116,
+          "h": 118
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 130,
+          "y": 158,
+          "w": 102,
+          "h": 44
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/activity_digital.bin",
+          "preview": "assets/faces/activity_digital.png",
+          "gif": "assets/faces/activity_digital.gif",
+          "size": 318915,
+          "components": 42,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 38,
+          "sha256": "e07335c72628",
+          "swatches": [
+            "#000000",
+            "#FFFFFF",
+            "#FA114F",
+            "#A4FF00"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "slug": "infograph",
+      "name": "Apple Infograph",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": null,
+      "description": "watchOS 27 Infograph — 120 crisp circular ticks, true 8-slot layout (4 curved corner gauges + 4 inner circular subdials), classic Apple pill hands, and 5 customizable themes",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 0,
+          "y": 0,
+          "w": 84,
+          "h": 48
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 0,
+          "y": 240,
+          "w": 84,
+          "h": 48
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 156,
+          "y": 240,
+          "w": 84,
+          "h": 48
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 84,
+          "y": 170,
+          "w": 72,
+          "h": 54
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/infograph.bin",
+          "preview": "assets/faces/infograph.png",
+          "gif": null,
+          "size": 96053,
+          "components": 50,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 12,
+          "sha256": "df3f8061a81d",
+          "swatches": [
+            "#000000",
+            "#E5E5E7",
+            "#0A84FF",
+            "#FF3B30"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "slug": "meridian",
+      "name": "Apple Meridian",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": null,
+      "description": "watchOS 27 Meridian — full-screen squircle 60-tick corner-elongated dress batons, 4 symmetric circular cross subdials, Apple pill hands, and Black/White/Color dial themes",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 88,
+          "y": 46,
+          "w": 64,
+          "h": 64
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 144,
+          "y": 112,
+          "w": 64,
+          "h": 64
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 88,
+          "y": 178,
+          "w": 64,
+          "h": 64
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 32,
+          "y": 112,
+          "w": 64,
+          "h": 64
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/meridian.bin",
+          "preview": "assets/faces/meridian.png",
+          "gif": null,
+          "size": 89751,
+          "components": 26,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 11,
+          "sha256": "8baa79afd8d5",
+          "swatches": [
+            "#000000",
+            "#FF453A",
+            "#FF3B30",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "slug": "modular",
+      "name": "Apple Modular",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": null,
+      "description": "watchOS 27 Modular — 6-slot typographic grid, rich live weather range bar card with 0xFD status pulse, 3 circular gauge pods, and 5 customizable themes",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 10,
+          "y": 96,
+          "w": 220,
+          "h": 94
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 8,
+          "y": 204,
+          "w": 72,
+          "h": 74
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 84,
+          "y": 204,
+          "w": 72,
+          "h": 74
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 160,
+          "y": 204,
+          "w": 72,
+          "h": 74
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/modular.bin",
+          "preview": "assets/faces/modular.png",
+          "gif": "assets/faces/modular.gif",
+          "size": 118833,
+          "components": 47,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 14,
+          "sha256": "2373a4617906",
+          "swatches": [
+            "#000000",
+            "#38BDF8",
+            "#161619",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "slug": "modular_ultra",
+      "name": "Apple Modular Ultra",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": null,
+      "description": "watchOS 27 Modular Ultra — outer stadium VITALS/TRAINING bezel with 0xFD animated sweep, bold Ultra time + live seconds, dark telemetry card, and Night Mode Crimson preset",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 18,
+          "y": 212,
+          "w": 64,
+          "h": 60
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 88,
+          "y": 212,
+          "w": 64,
+          "h": 60
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 158,
+          "y": 212,
+          "w": 64,
+          "h": 60
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 96,
+          "y": 138,
+          "w": 60,
+          "h": 66
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/modular_ultra.bin",
+          "preview": "assets/faces/modular_ultra.png",
+          "gif": "assets/faces/modular_ultra.gif",
+          "size": 115403,
+          "components": 42,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 14,
+          "sha256": "cb574c21c6c3",
+          "swatches": [
+            "#000000",
+            "#00B4FF",
+            "#FFFFFF",
+            "#FF6B00"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "slug": "nike_digital",
+      "name": "Apple Nike Digital",
+      "category": "Apple watchOS",
+      "kind": "Digital",
+      "watchosVersion": null,
+      "description": "watchOS 27 Nike Digital — authentic 3-slot left column with crisp vector Nike Swoosh and giant slanted italic SF Compact Black numerals in 5 iconic colorways",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 10,
+          "y": 16,
+          "w": 68,
+          "h": 68
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 10,
+          "y": 108,
+          "w": 68,
+          "h": 68
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 10,
+          "y": 194,
+          "w": 68,
+          "h": 68
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/nike_digital.bin",
+          "preview": "assets/faces/nike_digital.png",
+          "gif": null,
+          "size": 132031,
+          "components": 21,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 16,
+          "sha256": "05bd85774587",
+          "swatches": [
+            "#000000",
+            "#D2FF00",
+            "#15180E",
+            "#8E947A"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "slug": "artist",
+      "name": "Artist",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 Artist (Geoff McFetridge) — 4x supersampled flat editorial portrait with HH|MM monoline eye digits flanking the nose and subtle 0xFD animated expression",
+      "hasCustom": true,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Ochre Sage (Saved)",
+          "bin": "assets/faces/artist__custom.bin",
+          "preview": "assets/faces/artist__custom.png",
+          "gif": "assets/faces/artist__custom.gif",
+          "size": 104031,
+          "components": 6,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 14.3,
+          "estSeconds": 13,
+          "sha256": "bb17e530c17d",
+          "swatches": [
+            "#3B4A3F",
+            "#E9C46A",
+            "#D88C7A",
+            "#263229"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/artist.bin",
+          "preview": "assets/faces/artist.png",
+          "gif": "assets/faces/artist.gif",
+          "size": 104025,
+          "components": 6,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 14.3,
+          "estSeconds": 13,
+          "sha256": "8927febfc59e",
+          "swatches": [
+            "#5D626B",
+            "#F2B397",
+            "#C46A63",
+            "#484852"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "slug": "astronomy",
+      "name": "Astronomy",
+      "category": "Apple watchOS",
+      "kind": "Digital",
+      "watchosVersion": "27",
+      "description": "watchOS Astronomy — deep starfield, crisp top digital time, and 3D Earth with continents, solar terminator, night city lights, Rayleigh atmosphere, and GPS dot",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 84
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 36,
+          "y": 90,
+          "w": 168,
+          "h": 160
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 0,
+          "y": 250,
+          "w": 120,
+          "h": 38
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 120,
+          "y": 250,
+          "w": 120,
+          "h": 38
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/astronomy.bin",
+          "preview": "assets/faces/astronomy.png",
+          "gif": null,
+          "size": 86512,
+          "components": 20,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 11,
+          "sha256": "bb7c65db3c2e",
+          "swatches": [
+            "#000000",
+            "#134A8E",
+            "#3E8C54",
+            "#4AA8FF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "slug": "breathe",
+      "name": "Breathe",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "watchOS Breathe — pure OLED black with glowing additive turquoise/cerulean mandala flower, true multi-frame 0xFD hardware breathing animation, and slender white hands",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0C",
+          "target": "sleep",
+          "label": "Sleep",
+          "x": 0,
+          "y": 0,
+          "w": 80,
+          "h": 70
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 160,
+          "y": 0,
+          "w": 80,
+          "h": 70
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 0,
+          "y": 218,
+          "w": 80,
+          "h": 70
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 160,
+          "y": 218,
+          "w": 80,
+          "h": 70
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/breathe.bin",
+          "preview": "assets/faces/breathe.png",
+          "gif": "assets/faces/breathe.gif",
+          "size": 358541,
+          "components": 12,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 42,
+          "sha256": "20c70cef4f85",
+          "swatches": [
+            "#000000",
+            "#9CEFF2",
+            "#FFFFFF",
+            "#165A8A"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "slug": "california",
+      "name": "California",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 California — warm Cream #E8E2D9 dial, authentic hybrid Roman/Arabic markers with vertical 6h PILL_V, 60 squircle ticks, top/bottom complications, and crimson sweep seconds",
+      "hasCustom": true,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 66,
+          "y": 64,
+          "w": 108,
+          "h": 44
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 66,
+          "y": 180,
+          "w": 108,
+          "h": 44
+        }
+      ],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Racing Green (Saved)",
+          "bin": "assets/faces/california__custom.bin",
+          "preview": "assets/faces/california__custom.png",
+          "gif": null,
+          "size": 90026,
+          "components": 17,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 11,
+          "sha256": "31c068889abc",
+          "swatches": [
+            "#10281F",
+            "#FBBF24",
+            "#EFECE2",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/california.bin",
+          "preview": "assets/faces/california.png",
+          "gif": null,
+          "size": 90024,
+          "components": 17,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 11,
+          "sha256": "ec2d962c8ad5",
+          "swatches": [
+            "#E8E2D9",
+            "#E03028",
+            "#353748",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "slug": "chronograph_pro",
+      "name": "Chronograph Pro",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 Chronograph Pro — warm ochre #FEB954 chapter ring, 3 clean silver subdials with live 0xFD 60s subdial sweep, hollow white-rimmed hands, and live corner telemetry",
+      "hasCustom": true,
+      "hotspots": [
+        {
+          "code": "0x10",
+          "target": "messages",
+          "label": "Messages",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 62
+        },
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 156,
+          "y": 0,
+          "w": 84,
+          "h": 54
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 0,
+          "y": 226,
+          "w": 84,
+          "h": 62
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 164,
+          "y": 226,
+          "w": 76,
+          "h": 62
+        }
+      ],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Olive Field (Saved)",
+          "bin": "assets/faces/chronograph_pro__custom.bin",
+          "preview": "assets/faces/chronograph_pro__custom.png",
+          "gif": "assets/faces/chronograph_pro__custom.gif",
+          "size": 124536,
+          "components": 24,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 15,
+          "sha256": "c6e8ee9cc3be",
+          "swatches": [
+            "#000000",
+            "#0A120E",
+            "#84A98C",
+            "#E76F51"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/chronograph_pro.bin",
+          "preview": "assets/faces/chronograph_pro.png",
+          "gif": "assets/faces/chronograph_pro.gif",
+          "size": 124558,
+          "components": 24,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 15,
+          "sha256": "e50286c07502",
+          "swatches": [
+            "#000000",
+            "#FEB954",
+            "#FF4519",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "slug": "contour",
+      "name": "Contour",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 Contour — 4x supersampled unclipped squircle-edge variable perimeter numerals 1..12 expanding around the featured hour with crisp white Apple pill hands",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 76,
+          "y": 100,
+          "w": 88,
+          "h": 88
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/contour.bin",
+          "preview": "assets/faces/contour.png",
+          "gif": null,
+          "size": 82520,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "41a0feef7905",
+          "swatches": [
+            "#000000",
+            "#E62020",
+            "#FEFEFE",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "slug": "count_up",
+      "name": "Count Up",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "27",
+      "description": "watchOS Count Up — Ocean Teal dive bezel with red white-outlined ▼ triangle, 0-15 decompression track, luminous dive indices, orange 3h date, and hollow hands",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 58
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 172,
+          "y": 0,
+          "w": 68,
+          "h": 58
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 0,
+          "y": 230,
+          "w": 78,
+          "h": 58
+        },
+        {
+          "code": "0x12",
+          "target": "alarm",
+          "label": "Alarm",
+          "x": 172,
+          "y": 230,
+          "w": 68,
+          "h": 58
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/count_up.bin",
+          "preview": "assets/faces/count_up.png",
+          "gif": null,
+          "size": 83736,
+          "components": 17,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "96df260955e4",
+          "swatches": [
+            "#000000",
+            "#12435E",
+            "#E89624",
+            "#F2F4F7"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "slug": "exactograph",
+      "name": "Exactograph",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "26",
+      "description": "watchOS 26 Precision Regulator — 3 concentric color-coded tracks (300-tick 0.2s silver seconds, 60-tick pink minutes, 48-tick coral quarter-hours), black-outlined white pill hands, 4 corner complications, and tap-to-5x vernier zoom in live studio",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 54
+        },
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 176,
+          "y": 0,
+          "w": 64,
+          "h": 54
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 0,
+          "y": 234,
+          "w": 68,
+          "h": 54
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 176,
+          "y": 234,
+          "w": 64,
+          "h": 54
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/exactograph.bin",
+          "preview": "assets/faces/exactograph.png",
+          "gif": null,
+          "size": 83841,
+          "components": 22,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "58c734cf71d2",
+          "swatches": [
+            "#FFFFFF",
+            "#C8D1D4",
+            "#FEA2DC",
+            "#FE6262"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "slug": "flow",
+      "name": "Flow",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "26",
+      "description": "watchOS 26 Liquid Glass Flagship — organic swirling indigo/magenta/lavender fluid backdrop, giant 2x2 refractive convex modular glass lens numerals with Fresnel bevels, and 0xFD animated fluid sheen",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/flow.bin",
+          "preview": "assets/faces/flow.png",
+          "gif": "assets/faces/flow.gif",
+          "size": 212947,
+          "components": 6,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 25,
+          "sha256": "14ffeb526a84",
+          "swatches": [
+            "#5047EC",
+            "#342CB5",
+            "#FD47FF",
+            "#D6A4FA"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "slug": "flux",
+      "name": "Flux",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 Flux — duotone #CCEB00 / #5E7BFF architectural squircle numerals with clean horizon spacing, smooth antialiased matte edges, and 0xFD rising liquid waterline",
+      "hasCustom": true,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Cyan / Violet (Saved)",
+          "bin": "assets/faces/flux__custom.bin",
+          "preview": "assets/faces/flux__custom.png",
+          "gif": "assets/faces/flux__custom.gif",
+          "size": 304819,
+          "components": 6,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 36,
+          "sha256": "0a548534dfaf",
+          "swatches": [
+            "#22D3EE",
+            "#6D28D9",
+            "#090D16",
+            "#F1F5F9"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/flux.bin",
+          "preview": "assets/faces/flux.png",
+          "gif": "assets/faces/flux.gif",
+          "size": 304823,
+          "components": 6,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 36,
+          "sha256": "960dd39697d0",
+          "swatches": [
+            "#CCEB00",
+            "#5E7BFF",
+            "#08080A",
+            "#E2E4EA"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "slug": "gmt",
+      "name": "GMT",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 GMT — authentic two-tone #12435E/#C94040 24h bezel WITH crisp 2..22 numerals & 24h triangle, hollow white-rimmed hands, red lollipop hand, orange 3h date, and 4 corner complications",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 62
+        },
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 156,
+          "y": 0,
+          "w": 84,
+          "h": 54
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 0,
+          "y": 226,
+          "w": 84,
+          "h": 62
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 164,
+          "y": 226,
+          "w": 76,
+          "h": 62
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/gmt.bin",
+          "preview": "assets/faces/gmt.png",
+          "gif": null,
+          "size": 85867,
+          "components": 25,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "fce53ff41779",
+          "swatches": [
+            "#000000",
+            "#FF9F0A",
+            "#FF2D2D",
+            "#F2F2F7"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "slug": "lunar",
+      "name": "Lunar",
+      "category": "Apple watchOS",
+      "kind": "Digital",
+      "watchosVersion": "27",
+      "description": "watchOS Lunar — 30-day circular lunar ring, realistic crater-shaded phase Moon, Chinese lunar calendar date, synodic ticks, and 4 curved corner complications",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 58
+        },
+        {
+          "code": "0x0C",
+          "target": "sleep",
+          "label": "Sleep",
+          "x": 172,
+          "y": 0,
+          "w": 68,
+          "h": 58
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 0,
+          "y": 230,
+          "w": 68,
+          "h": 58
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 164,
+          "y": 230,
+          "w": 76,
+          "h": 58
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/lunar.bin",
+          "preview": "assets/faces/lunar.png",
+          "gif": null,
+          "size": 90945,
+          "components": 18,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 11,
+          "sha256": "68719248e05a",
+          "swatches": [
+            "#03060A",
+            "#2D82FF",
+            "#64D2FF",
+            "#9CC4FF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "slug": "metropolitan",
+      "name": "Metropolitan",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 Metropolitan — warm charcoal #3D3833 circular dial, radially aligned upper & upright lower variable numerals, live corner telemetry, and crimson sweep seconds",
+      "hasCustom": true,
+      "hotspots": [
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 62
+        },
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 156,
+          "y": 0,
+          "w": 84,
+          "h": 54
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 0,
+          "y": 226,
+          "w": 84,
+          "h": 62
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 164,
+          "y": 226,
+          "w": 76,
+          "h": 62
+        }
+      ],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Emerald Velvet (Saved)",
+          "bin": "assets/faces/metropolitan__custom.bin",
+          "preview": "assets/faces/metropolitan__custom.png",
+          "gif": null,
+          "size": 84527,
+          "components": 23,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "e59be5346425",
+          "swatches": [
+            "#000000",
+            "#143328",
+            "#A7F3D0",
+            "#FBBF24"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/metropolitan.bin",
+          "preview": "assets/faces/metropolitan.png",
+          "gif": null,
+          "size": 84499,
+          "components": 23,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "bcfab0805f86",
+          "swatches": [
+            "#000000",
+            "#3D3833",
+            "#B8AFA4",
+            "#FF2D2D"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "slug": "numerals_duo",
+      "name": "Numerals Duo",
+      "category": "Apple watchOS",
+      "kind": "Digital",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 Numerals Duo — crisp 4x supersampled Apple squircle-block stacked HH/MM in Periwinkle #899BFF and curated duotone presets, lean <290 KB binary",
+      "hasCustom": true,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Volt Cyber (Saved)",
+          "bin": "assets/faces/numerals_duo__custom.bin",
+          "preview": "assets/faces/numerals_duo__custom.png",
+          "gif": null,
+          "size": 282719,
+          "components": 5,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 33,
+          "sha256": "3a1c2083921f",
+          "swatches": [
+            "#000000",
+            "#D9F99D",
+            "#84CC16"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/numerals_duo.bin",
+          "preview": "assets/faces/numerals_duo.png",
+          "gif": null,
+          "size": 175981,
+          "components": 5,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 21,
+          "sha256": "3bc1a647f44d",
+          "swatches": [
+            "#000000",
+            "#899BFF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "slug": "numerals_mono",
+      "name": "Numerals Mono",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "27",
+      "description": "WatchOS 27 Numerals Mono — sleek condensed Berry #B91C7B current-hour hero glyph behind high-contrast classic white pill hands, optimized under 260 KB",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/numerals_mono.bin",
+          "preview": "assets/faces/numerals_mono.png",
+          "gif": null,
+          "size": 156432,
+          "components": 9,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 19,
+          "sha256": "57b7afe19d8d",
+          "swatches": [
+            "#000000",
+            "#E83E8C",
+            "#FFFFFF",
+            "#B91C7B"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "slug": "palette",
+      "name": "Palette",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "watchOS Palette — 3 concentric rotating conic color-gradient rings locked to Hour, Minute, and invisible-seam Seconds, white-rimmed gradient hands, and 0xFD accent pulse",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 66
+        },
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 172,
+          "y": 0,
+          "w": 68,
+          "h": 66
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 0,
+          "y": 222,
+          "w": 68,
+          "h": 66
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 172,
+          "y": 222,
+          "w": 68,
+          "h": 66
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/palette.bin",
+          "preview": "assets/faces/palette.png",
+          "gif": "assets/faces/palette.gif",
+          "size": 99618,
+          "components": 18,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 12,
+          "sha256": "d98f68a70200",
+          "swatches": [
+            "#E82862",
+            "#81D3EA",
+            "#96B6F5",
+            "#FFE854"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "slug": "pride_harmony",
+      "name": "Pride Harmony",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "26",
+      "description": "watchOS 26 Constructivist Mondrian Pride — bold geometric color blocks forming stylized hour geometry, crisp analog hands + digital readout, 0xFD block rail shimmer, and solid-blocks-to-colorful-lines AOD morph in live studio",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/pride_harmony.bin",
+          "preview": "assets/faces/pride_harmony.png",
+          "gif": "assets/faces/pride_harmony.gif",
+          "size": 105849,
+          "components": 13,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 13,
+          "sha256": "4554b4d771ec",
+          "swatches": [
+            "#000000",
+            "#A9C8D5",
+            "#47BA55",
+            "#FEC44D"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "slug": "pride_luminance",
+      "name": "Pride Luminance",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "watchOS 27 Brand New Flagship — 12 exact 30-degree prismatic refractive light wedges with luminous edge caustics, classic white Apple pill hands, neon-yellow seconds, 0xFD prismatic shimmer, and gyro refraction in live studio",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/pride_luminance.bin",
+          "preview": "assets/faces/pride_luminance.png",
+          "gif": "assets/faces/pride_luminance.gif",
+          "size": 148565,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 18,
+          "sha256": "5187159a0e2c",
+          "swatches": [
+            "#000000",
+            "#EB2030",
+            "#02B9BB",
+            "#640290"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "slug": "pride_radiance",
+      "name": "Pride Radiance",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "11",
+      "description": "watchOS 11 Additive Neon Spectral Beams — stacked chromatic laser beams tracing bold luminous 2x2 numerals on pitch black with 0xFD laser horizon pulse and gyro chromatic dispersion in live studio",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/pride_radiance.bin",
+          "preview": "assets/faces/pride_radiance.png",
+          "gif": "assets/faces/pride_radiance.gif",
+          "size": 222237,
+          "components": 6,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 26,
+          "sha256": "071e941a080e",
+          "swatches": [
+            "#000000",
+            "#FF2D55",
+            "#38BDF8"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "slug": "reflections",
+      "name": "Reflections",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "11",
+      "description": "watchOS 11 Metallic Fluted Dial — 72 radial 3D fluted metallic cylinders with anisotropic specular sheen, tinted metallic baton hands, 0xFD shimmering hub sweep, and 60fps tilt-reactive shader in live studio",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/reflections.bin",
+          "preview": "assets/faces/reflections.png",
+          "gif": "assets/faces/reflections.gif",
+          "size": 165806,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 20,
+          "sha256": "a79d38d4bccf",
+          "swatches": [
+            "#07060C",
+            "#471686",
+            "#1A3555",
+            "#E8D4FF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "slug": "siri_modular",
+      "name": "Siri Modular",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "watchOS 27 Brand New Flagship — ultra-tall super-condensed vertical typography, proactive Smart Stack card with live weather/steps/HR, 0xFD animated iridescent Siri AI orb, 4 hotspots, and Digital Crown Smart Stack scrolling in live studio",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 12,
+          "y": 152,
+          "w": 112,
+          "h": 56
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 126,
+          "y": 152,
+          "w": 102,
+          "h": 56
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 14,
+          "y": 220,
+          "w": 60,
+          "h": 58
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 166,
+          "y": 220,
+          "w": 60,
+          "h": 58
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/siri_modular.bin",
+          "preview": "assets/faces/siri_modular.png",
+          "gif": "assets/faces/siri_modular.gif",
+          "size": 173686,
+          "components": 42,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 21,
+          "sha256": "18f4eb76bc04",
+          "swatches": [
+            "#000000",
+            "#EAEAEA",
+            "#A1A1AA",
+            "#151519"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "slug": "snoopy",
+      "name": "Snoopy",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": null,
+      "description": "watchOS 27 Snoopy — fine diagonal Ben-Day comic halftone, authentic Snoopy & Charles Schulz Woodstock artwork, theme-adaptive comic ticks, dual 0xFD animations, and crisp comic-outlined Apple hands",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 12,
+          "y": 12,
+          "w": 84,
+          "h": 64
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 144,
+          "y": 12,
+          "w": 84,
+          "h": 84
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/snoopy.bin",
+          "preview": "assets/faces/snoopy.png",
+          "gif": "assets/faces/snoopy.gif",
+          "size": 174956,
+          "components": 11,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 21,
+          "sha256": "cf15c004712c",
+          "swatches": [
+            "#E4E4E6",
+            "#E52521",
+            "#FFFFFF",
+            "#C2C3C8"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "slug": "solar_analog",
+      "name": "Solar Analog",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": null,
+      "description": "watchOS 27 Solar Analog — split-luminance sundial shadow dial, 60 squircle ticks, 12 luminous spokes, 05..60 edge numerals, live weekday, and 0xFD solar shimmer glint",
+      "hasCustom": true,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 76,
+          "y": 64,
+          "w": 88,
+          "h": 44
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 76,
+          "y": 184,
+          "w": 88,
+          "h": 48
+        }
+      ],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Forest Emerald (Saved)",
+          "bin": "assets/faces/solar_analog__custom.bin",
+          "preview": "assets/faces/solar_analog__custom.png",
+          "gif": "assets/faces/solar_analog__custom.gif",
+          "size": 100016,
+          "components": 12,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 12,
+          "sha256": "2a191c34c352",
+          "swatches": [
+            "#0E291F",
+            "#FFFFFF",
+            "#2F7D5E",
+            "#8AD1B4"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/solar_analog.bin",
+          "preview": "assets/faces/solar_analog.png",
+          "gif": "assets/faces/solar_analog.gif",
+          "size": 100004,
+          "components": 12,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 12,
+          "sha256": "bc4f0c28910e",
+          "swatches": [
+            "#3C3C3C",
+            "#FFFFFF",
+            "#868686",
+            "#B4B4B2"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "slug": "solar_dial",
+      "name": "Solar Dial",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "27",
+      "description": "watchOS Solar Dial — 24-hour astronomical sky-gradient ring with horizon arc, orbiting glowing Sun orb, inner 12-hour dial, and 4 curved corner complications",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 58
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 164,
+          "y": 0,
+          "w": 76,
+          "h": 58
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 0,
+          "y": 230,
+          "w": 68,
+          "h": 58
+        },
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 160,
+          "y": 230,
+          "w": 80,
+          "h": 58
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/solar_dial.bin",
+          "preview": "assets/faces/solar_dial.png",
+          "gif": null,
+          "size": 79935,
+          "components": 23,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "a0eb1b339b87",
+          "swatches": [
+            "#000000",
+            "#FF9F0A",
+            "#28ABFE",
+            "#F29F4B"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "slug": "typograph",
+      "name": "Typograph",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": null,
+      "description": "watchOS 27 Typograph — razor-sharp 4x supersampled procedural New York Black Didone serif interlocking 12/3/6/9 collage with white-filled charcoal-outlined Apple pill hands",
+      "hasCustom": true,
+      "hotspots": [
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 64,
+          "y": 14,
+          "w": 112,
+          "h": 72
+        },
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 64,
+          "y": 200,
+          "w": 112,
+          "h": 76
+        }
+      ],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Ivory / Forest (Saved)",
+          "bin": "assets/faces/typograph__custom.bin",
+          "preview": "assets/faces/typograph__custom.png",
+          "gif": null,
+          "size": 82720,
+          "components": 9,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "23b7e7c084d6",
+          "swatches": [
+            "#F2EFE6",
+            "#D97706",
+            "#163A2C",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/typograph.bin",
+          "preview": "assets/faces/typograph.png",
+          "gif": null,
+          "size": 82712,
+          "components": 9,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "3d2611ead98e",
+          "swatches": [
+            "#EDD2CD",
+            "#E84A3C",
+            "#36394A",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "slug": "unity",
+      "name": "Unity",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": null,
+      "description": "watchOS 27 Unity — clean antialiased Pan-African green & crimson geometric trapezoids, silky matted cutout HH/MM digits, and 0xFD kinetic accent shimmer",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 14,
+          "y": 16,
+          "w": 192,
+          "h": 122
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 38,
+          "y": 150,
+          "w": 192,
+          "h": 122
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/unity.bin",
+          "preview": "assets/faces/unity.png",
+          "gif": "assets/faces/unity.gif",
+          "size": 250777,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 30,
+          "sha256": "1f9805063ce2",
+          "swatches": [
+            "#000000",
+            "#139B48",
+            "#E51923",
+            "#040406"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "slug": "unity_bloom",
+      "name": "Unity Bloom",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "Pan-African Paper-Cut Botanical Bloom — vibrant red, marigold, emerald, and plum botanical flowers on pitch black with 0xFD blooming centerpiece pulse, white Apple pill hands, and AOD outline-to-bloom wake animation in live studio",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/unity_bloom.bin",
+          "preview": "assets/faces/unity_bloom.png",
+          "gif": "assets/faces/unity_bloom.gif",
+          "size": 206707,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 25,
+          "sha256": "e688587d36f9",
+          "swatches": [
+            "#000000",
+            "#EA010D",
+            "#1E9056",
+            "#FDA907"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "slug": "unity_lights",
+      "name": "Unity Lights",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "27",
+      "description": "Afrofuturist 2D Ray-Traced Light & Shadow — volumetric emerald hour & crimson minute light beams mixing additively into warm gold with razor-sharp umbra shadows, neon-yellow laser seconds, and true 60fps real-time 2D ray-tracing in live studio",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/unity_lights.bin",
+          "preview": "assets/faces/unity_lights.png",
+          "gif": "assets/faces/unity_lights.gif",
+          "size": 126396,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 15,
+          "sha256": "c32d43597e0c",
+          "swatches": [
+            "#000000",
+            "#20D860",
+            "#FF2430",
+            "#E8E618"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "slug": "unity_rhythm",
+      "name": "Unity Rhythm",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": "11",
+      "description": "watchOS 11 Calligraphic Thread Ribbons — 3D intertwined Pan-African red/emerald/gold thread ribbons with crossing shadows sculpting bold numerals behind pure white Apple pill hands, plus 0xFD ribbon wave shimmer",
+      "hasCustom": true,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Monochrome Silver (Saved)",
+          "bin": "assets/faces/unity_rhythm__custom.bin",
+          "preview": "assets/faces/unity_rhythm__custom.png",
+          "gif": "assets/faces/unity_rhythm__custom.gif",
+          "size": 131397,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 16,
+          "sha256": "7470dabcf8ba",
+          "swatches": [
+            "#000000",
+            "#F8FAFC",
+            "#64748B",
+            "#CBD5E1"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/unity_rhythm.bin",
+          "preview": "assets/faces/unity_rhythm.png",
+          "gif": "assets/faces/unity_rhythm.gif",
+          "size": 131409,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 16,
+          "sha256": "f3c8f429d1b7",
+          "swatches": [
+            "#000000",
+            "#EA1B1B",
+            "#1EB848",
+            "#FFD60A"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "slug": "wayfinder",
+      "name": "Wayfinder",
+      "category": "Apple watchOS",
+      "kind": "Analog",
+      "watchosVersion": "27",
+      "description": "Apple Watch Ultra exclusive — 240-tick matte white graduated bezel, International Orange inner ring & Ultra hands, 8 complications, tap-to-compass, and Night Mode",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 0,
+          "y": 0,
+          "w": 72,
+          "h": 58
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 168,
+          "y": 0,
+          "w": 72,
+          "h": 58
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 0,
+          "y": 230,
+          "w": 78,
+          "h": 58
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 164,
+          "y": 230,
+          "w": 76,
+          "h": 58
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/wayfinder.bin",
+          "preview": "assets/faces/wayfinder.png",
+          "gif": null,
+          "size": 89608,
+          "components": 30,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 11,
+          "sha256": "973b28812d56",
+          "swatches": [
+            "#000000",
+            "#ECECEC",
+            "#FF4500",
+            "#111111"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "slug": "waypoint",
+      "name": "Waypoint",
+      "category": "Apple watchOS",
+      "kind": "Digital",
+      "watchosVersion": "26",
+      "description": "watchOS 26 Ultra exclusive — multi-tier live compass radar with POI badges, 12h lubber target header, indented large Depth complication, and Night Mode",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 0,
+          "y": 0,
+          "w": 76,
+          "h": 58
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 164,
+          "y": 0,
+          "w": 76,
+          "h": 58
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 0,
+          "y": 228,
+          "w": 84,
+          "h": 60
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 152,
+          "y": 198,
+          "w": 88,
+          "h": 90
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/waypoint.bin",
+          "preview": "assets/faces/waypoint.png",
+          "gif": null,
+          "size": 81733,
+          "components": 30,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 10,
+          "sha256": "46746a0d48c1",
+          "swatches": [
+            "#000000",
+            "#8BB8D6",
+            "#B8E2FA",
+            "#FFFFFF"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "slug": "world_time",
+      "name": "World Time",
+      "category": "Apple watchOS",
+      "kind": "Digital",
+      "watchosVersion": "27",
+      "description": "watchOS World Time — exact 24-city staggered Prussian Navy bezel, rotating 24h cream ring with Sun/Moon, North-Pole globe with curved solar terminator, and 4 corners",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 58
+        },
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 164,
+          "y": 0,
+          "w": 76,
+          "h": 58
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 0,
+          "y": 228,
+          "w": 80,
+          "h": 60
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 170,
+          "y": 228,
+          "w": 70,
+          "h": 60
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/world_time.bin",
+          "preview": "assets/faces/world_time.png",
+          "gif": null,
+          "size": 90018,
+          "components": 26,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 11,
+          "sha256": "356fe82b5272",
+          "swatches": [
+            "#000000",
+            "#FF7A1A",
+            "#12435E",
+            "#E9E2D8"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "slug": "x_large",
+      "name": "X-Large",
+      "category": "Apple watchOS",
+      "kind": "Animated",
+      "watchosVersion": null,
+      "description": "watchOS 27 X-Large — oversized right-aligned SF Compact Rounded stacked HH / :MM in Periwinkle Lavender with real 0xFD 1Hz pulsing optical colon",
+      "hasCustom": true,
+      "hotspots": [
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 16,
+          "y": 10,
+          "w": 208,
+          "h": 124
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 16,
+          "y": 146,
+          "w": 208,
+          "h": 132
+        }
+      ],
+      "variants": [
+        {
+          "id": "custom",
+          "label": "Volt Green (Saved)",
+          "bin": "assets/faces/x_large__custom.bin",
+          "preview": "assets/faces/x_large__custom.png",
+          "gif": "assets/faces/x_large__custom.gif",
+          "size": 212285,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 25,
+          "sha256": "86d59840d925",
+          "swatches": [
+            "#000000",
+            "#A3E635"
+          ],
+          "warnings": []
+        },
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/x_large.bin",
+          "preview": "assets/faces/x_large.png",
+          "gif": "assets/faces/x_large.gif",
+          "size": 212285,
+          "components": 8,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 16.7,
+          "estSeconds": 25,
+          "sha256": "9a23efd894ec",
+          "swatches": [
+            "#000000",
+            "#A7A5F8"
+          ],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "slug": "test_smooth_0x1e",
+      "name": "0x1E Smooth Sweep Test",
+      "category": "Custom",
+      "kind": "Animated",
+      "watchosVersion": null,
+      "description": "",
+      "hasCustom": false,
+      "hotspots": [],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/test_smooth_0x1e.bin",
+          "preview": "assets/faces/test_smooth_0x1e.png",
+          "gif": "assets/faces/test_smooth_0x1e.gif",
+          "size": 108443,
+          "components": 16,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 13,
+          "sha256": "78e1aea29ffc",
+          "swatches": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "slug": "chronograph_analog",
+      "name": "Chronograph Analog",
+      "category": "Custom",
+      "kind": "Analog",
+      "watchosVersion": null,
+      "description": "",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 0,
+          "y": 0,
+          "w": 80,
+          "h": 44
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 60,
+          "y": 172,
+          "w": 120,
+          "h": 40
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 0,
+          "y": 244,
+          "w": 72,
+          "h": 44
+        },
+        {
+          "code": "0x0B",
+          "target": "timer",
+          "label": "Timer",
+          "x": 168,
+          "y": 244,
+          "w": 72,
+          "h": 44
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/chronograph_analog.bin",
+          "preview": "assets/faces/chronograph_analog.png",
+          "gif": null,
+          "size": 90597,
+          "components": 26,
+          "screenConfig": "0x0B",
+          "smoothHands": true,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 11,
+          "sha256": "691b707f78e6",
+          "swatches": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "slug": "minimal_dashboard",
+      "name": "Minimal Digital Dashboard",
+      "category": "Custom",
+      "kind": "Digital",
+      "watchosVersion": null,
+      "description": "",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x0D",
+          "target": "weather",
+          "label": "Weather",
+          "x": 10,
+          "y": 146,
+          "w": 220,
+          "h": 54
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 10,
+          "y": 208,
+          "w": 70,
+          "h": 70
+        },
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 85,
+          "y": 208,
+          "w": 70,
+          "h": 70
+        },
+        {
+          "code": "0x0A",
+          "target": "sport",
+          "label": "Workout",
+          "x": 160,
+          "y": 208,
+          "w": 70,
+          "h": 70
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/minimal_dashboard.bin",
+          "preview": "assets/faces/minimal_dashboard.png",
+          "gif": null,
+          "size": 115043,
+          "components": 53,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 0,
+          "animFps": 0.0,
+          "estSeconds": 14,
+          "sha256": "f678df9b23dd",
+          "swatches": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "slug": "neon_animated",
+      "name": "Neon Pulse Animated",
+      "category": "Custom",
+      "kind": "Animated",
+      "watchosVersion": null,
+      "description": "",
+      "hasCustom": false,
+      "hotspots": [
+        {
+          "code": "0x06",
+          "target": "activity",
+          "label": "Activity",
+          "x": 10,
+          "y": 178,
+          "w": 106,
+          "h": 48
+        },
+        {
+          "code": "0x00",
+          "target": "heart_rate",
+          "label": "Heart Rate",
+          "x": 124,
+          "y": 178,
+          "w": 106,
+          "h": 48
+        },
+        {
+          "code": "0x07",
+          "target": "music",
+          "label": "Music",
+          "x": 152,
+          "y": 234,
+          "w": 40,
+          "h": 44
+        },
+        {
+          "code": "0x10",
+          "target": "messages",
+          "label": "Messages",
+          "x": 192,
+          "y": 234,
+          "w": 38,
+          "h": 44
+        }
+      ],
+      "variants": [
+        {
+          "id": "default",
+          "label": "Stock Default",
+          "bin": "assets/faces/neon_animated.bin",
+          "preview": "assets/faces/neon_animated.png",
+          "gif": "assets/faces/neon_animated.gif",
+          "size": 140282,
+          "components": 39,
+          "screenConfig": "0x0B",
+          "smoothHands": false,
+          "animFrames": 16,
+          "animFps": 20.0,
+          "estSeconds": 17,
+          "sha256": "6e53aa73f77e",
+          "swatches": [],
+          "warnings": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,697 @@
+{
+  "version": "01fba3c97f",
+  "totalCount": 138,
+  "totalBytes": 9999587,
+  "assets": [
+    {
+      "url": "assets/faces/activity_analog.bin",
+      "size": 99810,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/activity_analog.png",
+      "size": 22987,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/activity_analog.gif",
+      "size": 41205,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/activity_digital.bin",
+      "size": 318915,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/activity_digital.png",
+      "size": 14365,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/activity_digital.gif",
+      "size": 26144,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/infograph.bin",
+      "size": 96053,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/infograph.png",
+      "size": 28854,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/meridian.bin",
+      "size": 89751,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/meridian.png",
+      "size": 22679,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/modular.bin",
+      "size": 118833,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/modular.png",
+      "size": 16106,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/modular.gif",
+      "size": 25819,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/modular_ultra.bin",
+      "size": 115403,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/modular_ultra.png",
+      "size": 15359,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/modular_ultra.gif",
+      "size": 24634,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/nike_digital.bin",
+      "size": 132031,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/nike_digital.png",
+      "size": 12193,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/artist__custom.bin",
+      "size": 104031,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/artist__custom.png",
+      "size": 7339,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/artist__custom.gif",
+      "size": 9190,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/artist.bin",
+      "size": 104025,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/artist.png",
+      "size": 6575,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/artist.gif",
+      "size": 8298,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/astronomy.bin",
+      "size": 86512,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/astronomy.png",
+      "size": 19714,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/breathe.bin",
+      "size": 358541,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/breathe.png",
+      "size": 11111,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/breathe.gif",
+      "size": 82379,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/california__custom.bin",
+      "size": 90026,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/california__custom.png",
+      "size": 20140,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/california.bin",
+      "size": 90024,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/california.png",
+      "size": 21605,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/chronograph_pro__custom.bin",
+      "size": 124536,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/chronograph_pro__custom.png",
+      "size": 34571,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/chronograph_pro__custom.gif",
+      "size": 39529,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/chronograph_pro.bin",
+      "size": 124558,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/chronograph_pro.png",
+      "size": 31069,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/chronograph_pro.gif",
+      "size": 35445,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/contour.bin",
+      "size": 82520,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/contour.png",
+      "size": 12685,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/count_up.bin",
+      "size": 83736,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/count_up.png",
+      "size": 23373,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/exactograph.bin",
+      "size": 83841,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/exactograph.png",
+      "size": 36803,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/flow.bin",
+      "size": 212947,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/flow.png",
+      "size": 22242,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/flow.gif",
+      "size": 37797,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/flux__custom.bin",
+      "size": 304819,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/flux__custom.png",
+      "size": 3274,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/flux__custom.gif",
+      "size": 4757,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/flux.bin",
+      "size": 304823,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/flux.png",
+      "size": 3593,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/flux.gif",
+      "size": 5222,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/gmt.bin",
+      "size": 85867,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/gmt.png",
+      "size": 25458,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/lunar.bin",
+      "size": 90945,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/lunar.png",
+      "size": 23423,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/metropolitan__custom.bin",
+      "size": 84527,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/metropolitan__custom.png",
+      "size": 24707,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/metropolitan.bin",
+      "size": 84499,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/metropolitan.png",
+      "size": 21978,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/numerals_duo__custom.bin",
+      "size": 282719,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/numerals_duo__custom.png",
+      "size": 3171,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/numerals_duo.bin",
+      "size": 175981,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/numerals_duo.png",
+      "size": 3292,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/numerals_mono.bin",
+      "size": 156432,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/numerals_mono.png",
+      "size": 7278,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/palette.bin",
+      "size": 99618,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/palette.png",
+      "size": 33808,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/palette.gif",
+      "size": 57707,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/pride_harmony.bin",
+      "size": 105849,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/pride_harmony.png",
+      "size": 10033,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/pride_harmony.gif",
+      "size": 24473,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/pride_luminance.bin",
+      "size": 148565,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/pride_luminance.png",
+      "size": 33365,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/pride_luminance.gif",
+      "size": 66951,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/pride_radiance.bin",
+      "size": 222237,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/pride_radiance.png",
+      "size": 14543,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/pride_radiance.gif",
+      "size": 24400,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/reflections.bin",
+      "size": 165806,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/reflections.png",
+      "size": 77599,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/reflections.gif",
+      "size": 104182,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/siri_modular.bin",
+      "size": 173686,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/siri_modular.png",
+      "size": 14349,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/siri_modular.gif",
+      "size": 31234,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/snoopy.bin",
+      "size": 174956,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/snoopy.png",
+      "size": 23431,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/snoopy.gif",
+      "size": 67543,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/solar_analog__custom.bin",
+      "size": 100016,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/solar_analog__custom.png",
+      "size": 34110,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/solar_analog__custom.gif",
+      "size": 46356,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/solar_analog.bin",
+      "size": 100004,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/solar_analog.png",
+      "size": 27997,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/solar_analog.gif",
+      "size": 112465,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/solar_dial.bin",
+      "size": 79935,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/solar_dial.png",
+      "size": 20358,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/typograph__custom.bin",
+      "size": 82720,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/typograph__custom.png",
+      "size": 19867,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/typograph.bin",
+      "size": 82712,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/typograph.png",
+      "size": 18033,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/unity.bin",
+      "size": 250777,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/unity.png",
+      "size": 7080,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/unity.gif",
+      "size": 12806,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/unity_bloom.bin",
+      "size": 206707,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/unity_bloom.png",
+      "size": 47052,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/unity_bloom.gif",
+      "size": 83375,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/unity_lights.bin",
+      "size": 126396,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/unity_lights.png",
+      "size": 19046,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/unity_lights.gif",
+      "size": 93618,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/unity_rhythm__custom.bin",
+      "size": 131397,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/unity_rhythm__custom.png",
+      "size": 32573,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/unity_rhythm__custom.gif",
+      "size": 49413,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/unity_rhythm.bin",
+      "size": 131409,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/unity_rhythm.png",
+      "size": 29269,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/unity_rhythm.gif",
+      "size": 48480,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/wayfinder.bin",
+      "size": 89608,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/wayfinder.png",
+      "size": 34197,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/waypoint.bin",
+      "size": 81733,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/waypoint.png",
+      "size": 19918,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/world_time.bin",
+      "size": 90018,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/world_time.png",
+      "size": 30929,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/x_large__custom.bin",
+      "size": 212285,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/x_large__custom.png",
+      "size": 7816,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/x_large__custom.gif",
+      "size": 9399,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/x_large.bin",
+      "size": 212285,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/x_large.png",
+      "size": 7798,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/x_large.gif",
+      "size": 9474,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/test_smooth_0x1e.bin",
+      "size": 108443,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/test_smooth_0x1e.png",
+      "size": 20543,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/test_smooth_0x1e.gif",
+      "size": 40825,
+      "kind": "gif"
+    },
+    {
+      "url": "assets/faces/chronograph_analog.bin",
+      "size": 90597,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/chronograph_analog.png",
+      "size": 24602,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/minimal_dashboard.bin",
+      "size": 115043,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/minimal_dashboard.png",
+      "size": 11292,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/neon_animated.bin",
+      "size": 140282,
+      "kind": "bin"
+    },
+    {
+      "url": "assets/faces/neon_animated.png",
+      "size": 9852,
+      "kind": "png"
+    },
+    {
+      "url": "assets/faces/neon_animated.gif",
+      "size": 41274,
+      "kind": "gif"
+    }
+  ]
+}
