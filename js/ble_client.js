@@ -4,6 +4,9 @@
  * Implements:
  *  - Safe NUS GATT session (`6e400001` / TX `6e400002` WWR / RX `6e400003` notify)
  *  - Full 0xB0/0xAF block-by-block uploader with CRC-16/MODBUS, ACK retries & AbortSignal
+ *  - Clean handling of HS6621 post-final-block watch reboot (never misreports success as error)
+ *  - Persistent session `BluetoothDevice` handle reuse + automatic post-flash reconnect
+ *    and `navigator.bluetooth.getDevices()` restoration on supported browsers
  *  - Screen Wake Lock during flashing so iPhone 16 doesn't sleep mid-transfer
  *  - Mandatory pre-flash `wf_format` validation guard + guaranteed STOP packet in finally
  */
@@ -33,22 +36,80 @@ import {
 } from "./ble_protocol.js";
 import { parseWatchface, toHex, validateWatchface } from "./wf_format.js";
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const LAST_DEVICE_STORAGE_KEY = "n76_last_ble_device_v1";
+const WEARFIT_ADV_UUID = "0000fee7-0000-1000-8000-00805f9b34fb";
+const VENDOR_ADV_UUID = "00003802-0000-1000-8000-00805f9b34fb";
+const POST_FLASH_REBOOT_WINDOW_MS = 25000;
+
+const sleep = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    if (signal) {
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
+  });
+
+function isDisconnectError(err) {
+  const msg = String(err?.message || err || "");
+  return (
+    msg === "DEVICE_DISCONNECTED" ||
+    /disconnect|not connected|gatt|networkerror|device is gone|broken|closed/i.test(msg)
+  );
+}
+
+function loadSavedDeviceMeta() {
+  try {
+    const raw = localStorage.getItem(LAST_DEVICE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveDeviceMeta(device) {
+  if (!device) return;
+  try {
+    localStorage.setItem(
+      LAST_DEVICE_STORAGE_KEY,
+      JSON.stringify({
+        id: device.id || null,
+        name: device.name || "N76 ProMax",
+        savedAt: Date.now(),
+      }),
+    );
+  } catch {}
+}
 
 /**
  * Inspect browser runtime for iOS / Bluefy / Web Bluetooth capabilities.
  */
 export function detectEnvironment() {
-  const ua = navigator.userAgent || "";
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+  const platform = typeof navigator !== "undefined" ? navigator.platform || "" : "";
+  const maxTouchPoints =
+    typeof navigator !== "undefined" ? navigator.maxTouchPoints || 0 : 0;
+
   const isIOS =
-    /iPhone|iPad|iPod/i.test(ua) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    /iPhone|iPad|iPod/i.test(ua) || (platform === "MacIntel" && maxTouchPoints > 1);
   const isBluefy = /Bluefy/i.test(ua);
   const isWebBLE = /WebBLE/i.test(ua);
   const hasWebBluetooth =
     typeof navigator !== "undefined" &&
     typeof navigator.bluetooth !== "undefined" &&
     typeof navigator.bluetooth.requestDevice === "function";
+  const supportsGetDevices =
+    hasWebBluetooth && typeof navigator.bluetooth.getDevices === "function";
   const isSecure = typeof window !== "undefined" ? window.isSecureContext : true;
   const isStandalone =
     typeof window !== "undefined" &&
@@ -60,6 +121,7 @@ export function detectEnvironment() {
     isBluefy,
     isWebBLE,
     hasWebBluetooth,
+    supportsGetDevices,
     isSecureContext: isSecure,
     isStandalone,
     isSafariWithoutBle: isIOS && !hasWebBluetooth,
@@ -82,8 +144,10 @@ export class N76BleClient {
     this.rxChar = null;
 
     this.isFlashing = false;
+    this.isReconnecting = false;
+    this.reconnectReason = null;
     this.telemetry = {
-      deviceName: null,
+      deviceName: loadSavedDeviceMeta()?.name || null,
       batteryPercent: null,
       batteryState: null,
       firmware: null,
@@ -97,7 +161,17 @@ export class N76BleClient {
     this._ackBuffer = [];
     /** @type {((ack: {nextIndex: number, doneFlag: number, rawHex: string}) => void) | null} */
     this._ackResolver = null;
+    /** @type {((err: Error) => void) | null} */
+    this._ackRejector = null;
     this._writeQueue = Promise.resolve();
+
+    this._userInitiatedDisconnect = false;
+    this._lastFlashCompletedAt = 0;
+    /** @type {AbortController | null} */
+    this._reconnectAbort = null;
+    /** @type {Promise<any> | null} */
+    this._connectInFlight = null;
+    this._connectInFlightIsAuto = false;
 
     this._boundOnNotify = this._onNotify.bind(this);
     this._boundOnDisconnected = this._onDisconnected.bind(this);
@@ -105,6 +179,11 @@ export class N76BleClient {
 
   get connected() {
     return Boolean(this.server && this.server.connected && this.txChar && this.rxChar);
+  }
+
+  /** True when a live BluetoothDevice handle is retained in this tab for zero-picker reconnect. */
+  get hasSessionDevice() {
+    return Boolean(this.device);
   }
 
   /** @param {(ev: {type: string, detail?: any}) => void} fn */
@@ -138,54 +217,339 @@ export class N76BleClient {
     });
   }
 
+  _emitConnectionState() {
+    this._emit("connection", {
+      connected: this.connected,
+      reconnecting: this.isReconnecting,
+      reconnectReason: this.reconnectReason,
+      hasSessionDevice: this.hasSessionDevice,
+      telemetry: { ...this.telemetry },
+    });
+  }
+
+  /**
+   * Cancel any active background auto-reconnect loop.
+   */
+  stopAutoReconnect() {
+    if (this._reconnectAbort) {
+      this._reconnectAbort.abort();
+      this._reconnectAbort = null;
+    }
+    if (this._connectInFlightIsAuto) {
+      this._connectInFlight = null;
+      this._connectInFlightIsAuto = false;
+    }
+    if (this.isReconnecting) {
+      this.isReconnecting = false;
+      this.reconnectReason = null;
+      this._emitConnectionState();
+    }
+  }
+
+  /**
+   * Silently restore a previously authorized watch on browsers that support
+   * Web Bluetooth persistent permissions (`navigator.bluetooth.getDevices()`).
+   *
+   * On iOS Bluefy (where `getDevices()` is not implemented), this exits cleanly
+   * and returns `false` without throwing.
+   *
+   * @param {{ silent?: boolean }} [opts]
+   * @returns {Promise<boolean>}
+   */
+  async tryRestoreAuthorizedDevice(opts = {}) {
+    const env = detectEnvironment();
+    if (!env.supportsGetDevices || this.connected || this.isFlashing) {
+      return false;
+    }
+
+    try {
+      const devices = await navigator.bluetooth.getDevices();
+      if (!Array.isArray(devices) || devices.length === 0) return false;
+
+      const saved = loadSavedDeviceMeta();
+      const match =
+        (saved?.id && devices.find((d) => d.id === saved.id)) ||
+        devices.find((d) => /n76/i.test(d.name || "")) ||
+        (devices.length === 1 ? devices[0] : null);
+
+      if (!match) return false;
+
+      if (!opts.silent) {
+        this._log(
+          "info",
+          `Found remembered watch ${match.name || "N76 ProMax"} — reconnecting…`,
+        );
+      }
+
+      try {
+        await this._attachDevice(match, { quietTelemetry: false });
+        return true;
+      } catch (directErr) {
+        // On Desktop Chrome/Edge, a permitted device may need one advertisement before gatt.connect()
+        if (typeof match.watchAdvertisements === "function") {
+          const watchCtrl = new AbortController();
+          const timer = setTimeout(() => watchCtrl.abort(), 2800);
+          try {
+            await new Promise((resolve, reject) => {
+              const onAdv = () => {
+                match.removeEventListener("advertisementreceived", onAdv);
+                resolve();
+              };
+              const onAbort = () => {
+                match.removeEventListener("advertisementreceived", onAdv);
+                reject(new Error("Advertisement watch timed out"));
+              };
+              match.addEventListener("advertisementreceived", onAdv, { once: true });
+              watchCtrl.signal.addEventListener("abort", onAbort, { once: true });
+              match.watchAdvertisements({ signal: watchCtrl.signal }).catch(reject);
+            });
+            await this._attachDevice(match);
+            return true;
+          } catch {
+            if (!opts.silent) {
+              this._log(
+                "info",
+                `Remembered watch not immediately reachable (${directErr.message}).`,
+              );
+            }
+            return false;
+          } finally {
+            clearTimeout(timer);
+            watchCtrl.abort();
+          }
+        }
+        if (!opts.silent) {
+          this._log(
+            "info",
+            `Remembered watch reconnect deferred (${directErr.message}).`,
+          );
+        }
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Reconnect directly to the retained in-session `BluetoothDevice` handle
+   * (`device.gatt.connect()`) — zero picker dialog, zero BLE advertisement scan,
+   * and works even while iOS Settings -> Bluetooth holds the ANCS/HID link.
+   *
+   * @param {{ attempts?: number, retryDelayMs?: number, reason?: string }} [opts]
+   */
+  async reconnect(opts = {}) {
+    if (this.connected) return this.telemetry;
+    if (!this.device) {
+      throw new Error("No watch handle saved in this session. Tap Connect Watch.");
+    }
+
+    this.stopAutoReconnect();
+    this._userInitiatedDisconnect = false;
+
+    const attempts = Math.max(1, Number(opts.attempts) || 2);
+    const retryDelayMs = Math.max(500, Number(opts.retryDelayMs) || 1500);
+    const target = this.device;
+
+    let lastErr = null;
+    for (let i = 0; i < attempts; i++) {
+      try {
+        await this._attachDevice(target);
+        return this.telemetry;
+      } catch (err) {
+        lastErr = err;
+        if (i + 1 < attempts) {
+          await sleep(retryDelayMs);
+        }
+      }
+    }
+    throw lastErr || new Error("Could not reconnect to watch.");
+  }
+
+  /**
+   * Run a gentle, cancellable background reconnect loop against the retained
+   * `BluetoothDevice` handle (primarily while the HS6621 watch reboots for ~5–15s
+   * after applying a new watchface).
+   *
+   * @param {{
+   *   initialDelayMs?: number,
+   *   retryDelayMs?: number,
+   *   maxAttempts?: number,
+   *   reason?: string
+   * }} [opts]
+   */
+  startAutoReconnect(opts = {}) {
+    if (!this.device || this.connected || this.isFlashing || this._userInitiatedDisconnect) {
+      return;
+    }
+
+    this.stopAutoReconnect();
+
+    const initialDelayMs = Math.max(0, Number(opts.initialDelayMs ?? 4500));
+    const retryDelayMs = Math.max(1000, Number(opts.retryDelayMs ?? 3000));
+    const maxAttempts = Math.max(1, Number(opts.maxAttempts ?? 10));
+    const reason = opts.reason || "reconnect";
+    const target = this.device;
+
+    const ctrl = new AbortController();
+    this._reconnectAbort = ctrl;
+    this.isReconnecting = true;
+    this.reconnectReason = reason;
+    this._emitConnectionState();
+
+    (async () => {
+      try {
+        if (initialDelayMs > 0) {
+          await sleep(initialDelayMs, ctrl.signal);
+        }
+
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (
+            ctrl.signal.aborted ||
+            this.connected ||
+            this.isFlashing ||
+            this._userInitiatedDisconnect ||
+            this.device !== target
+          ) {
+            return;
+          }
+
+          try {
+            if (attempt === 1) {
+              this._log(
+                "info",
+                `Reconnecting to ${target.name || "N76 ProMax"}…`,
+              );
+            }
+            await this._attachDevice(target, {
+              silentConnectLog: attempt > 1,
+              abortSignal: ctrl.signal,
+              connectTimeoutMs: 12000,
+              isAuto: true,
+            });
+            if (ctrl.signal.aborted) return;
+
+            this._reconnectAbort = null;
+            this.isReconnecting = false;
+            this.reconnectReason = null;
+            this._log(
+              "ok",
+              `Reconnected automatically to ${this.telemetry.deviceName}.`,
+            );
+            this._emitConnectionState();
+            this._emit("reconnected", { reason, telemetry: { ...this.telemetry } });
+            return;
+          } catch (err) {
+            if (ctrl.signal.aborted) return;
+            if (attempt === maxAttempts) {
+              this._log(
+                "info",
+                `Auto-reconnect paused (${err.message}). Tap Reconnect once the watch is awake.`,
+              );
+            }
+          }
+
+          if (attempt < maxAttempts) {
+            await sleep(retryDelayMs, ctrl.signal);
+          }
+        }
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          this._log("warn", `Auto-reconnect stopped: ${err.message}`);
+        }
+      } finally {
+        if (this._reconnectAbort === ctrl) {
+          this._reconnectAbort = null;
+          this.isReconnecting = false;
+          this.reconnectReason = null;
+          this._emitConnectionState();
+        }
+      }
+    })();
+  }
+
   /**
    * Connect to the N76 Pro Max over Web Bluetooth.
    *
-   * Discovery modes:
-   *  - "auto" (default):
-   *      * On iOS / Bluefy: uses `acceptAllDevices: true` with `optionalServices`
-   *        because Bluefy's CoreBluetooth wrapper drops devices when `filters`
-   *        includes unadvertised service UUIDs (N76 ProMax advertises 0xFEE7/0x3802,
-   *        NOT Nordic UART 6e400001).
-   *      * On Desktop Chrome/Edge: filters by `namePrefix: "N76"` or advertised `0xFEE7`.
-   *  - "all": always uses `acceptAllDevices: true`.
-   *  - "nus": filters strictly by `services: [NUS_SERVICE_UUID]` so CoreBluetooth
-   *    can invoke `retrieveConnectedPeripherals(withServices:)` if supported.
+   * Order of preference when `mode === "auto"` and `!opts.forcePicker`:
+   *  1. Reuse retained in-session `this.device` via `device.gatt.connect()` (instant, zero picker).
+   *  2. Restore a previously permitted device via `navigator.bluetooth.getDevices()` (where supported).
+   *  3. Open the Web Bluetooth device picker (`requestDevice`):
+   *      * `"auto"` on iOS: `acceptAllDevices: true` + `optionalServices` (finds advertising watch).
+   *      * `"nus"`: `filters: [{ services: [NUS_SERVICE_UUID] }]` + `optionalServices`
+   *        (allows CoreBluetooth `retrieveConnectedPeripherals(withServices:)` on WebBLE / iOS
+   *         to find an already-paired watch without touching iOS Bluetooth Settings).
+   *      * `"auto"` on Desktop Chrome/Edge: filters by `namePrefix: "N76"` or `0xFEE7`.
    *
-   * @param {{ mode?: "auto" | "all" | "nus", acceptAll?: boolean }} [opts]
+   * @param {{ mode?: "auto" | "all" | "nus", acceptAll?: boolean, forcePicker?: boolean }} [opts]
    */
   async connect(opts = {}) {
     const env = detectEnvironment();
     if (!env.hasWebBluetooth) {
       throw new Error(
         env.isIOS
-          ? "Web Bluetooth is unavailable in iOS Safari. Open this page in Bluefy (free on App Store) to connect to your N76 Pro Max."
-          : "Web Bluetooth API is not supported in this browser. Use Chrome, Edge, or Bluefy on iOS.",
+          ? "Web Bluetooth is unavailable in iOS Safari. Open this page in Bluefy or WebBLE to connect to your N76 Pro Max."
+          : "Web Bluetooth API is not supported in this browser. Use Chrome, Edge, Bluefy, or WebBLE.",
       );
     }
 
-    const mode = opts.acceptAll ? "all" : (opts.mode || "auto");
-    const WEARFIT_ADV_UUID = "0000fee7-0000-1000-8000-00805f9b34fb";
-    const VENDOR_ADV_UUID = "00003802-0000-1000-8000-00805f9b34fb";
+    this.stopAutoReconnect();
+    this._userInitiatedDisconnect = false;
+
+    const mode = opts.acceptAll ? "all" : opts.mode || "auto";
+    const forcePicker = Boolean(opts.forcePicker);
+
+    // Tier 1: Reuse retained in-session BluetoothDevice handle (no picker, works while paired in iOS Settings!)
+    if (!forcePicker && mode === "auto" && this.device) {
+      let lastDirectErr = null;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          if (attempt === 1) {
+            this._log(
+              "info",
+              `Reconnecting to ${this.device.name || "N76 ProMax"} without rescanning…`,
+            );
+          }
+          await this._attachDevice(this.device, { silentConnectLog: attempt > 1 });
+          return this.telemetry;
+        } catch (err) {
+          lastDirectErr = err;
+          if (attempt < 2) {
+            await sleep(1000);
+          }
+        }
+      }
+      this._log(
+        "info",
+        `Saved session handle unavailable (${lastDirectErr?.message || "timeout"}); opening device picker…`,
+      );
+    }
+
+    // Tier 2: Persistent Web Bluetooth permissions (`getDevices()`, where supported)
+    if (!forcePicker && mode === "auto" && env.supportsGetDevices) {
+      const restored = await this.tryRestoreAuthorizedDevice({ silent: false });
+      if (restored) {
+        return this.telemetry;
+      }
+    }
+
+    // Tier 3: Standard Web Bluetooth picker
     const optionalServices = [NUS_SERVICE_UUID, WEARFIT_ADV_UUID, VENDOR_ADV_UUID];
 
     let requestOptions;
-    if (mode === "all" || (mode === "auto" && env.isIOS)) {
-      requestOptions = {
-        acceptAllDevices: true,
-        optionalServices,
-      };
-    } else if (mode === "nus") {
+    if (mode === "nus") {
       requestOptions = {
         filters: [{ services: [NUS_SERVICE_UUID] }],
         optionalServices,
       };
+    } else if (mode === "all" || (mode === "auto" && env.isIOS)) {
+      requestOptions = {
+        acceptAllDevices: true,
+        optionalServices,
+      };
     } else {
       requestOptions = {
-        filters: [
-          { namePrefix: "N76" },
-          { services: [WEARFIT_ADV_UUID] },
-        ],
+        filters: [{ namePrefix: "N76" }, { services: [WEARFIT_ADV_UUID] }],
         optionalServices,
       };
     }
@@ -193,7 +557,7 @@ export class N76BleClient {
     this._log(
       "info",
       mode === "nus"
-        ? "Scanning by Nordic UART Service UUID (6e400001)…"
+        ? "Looking up paired/connected watch via Nordic UART Service (6e400001)…"
         : requestOptions.acceptAllDevices
           ? "Opening BLE picker (all nearby advertising devices)…"
           : "Scanning for N76 ProMax (name/0xFEE7)…",
@@ -204,56 +568,164 @@ export class N76BleClient {
     return this.telemetry;
   }
 
-  /** @param {BluetoothDevice} device */
-  async _attachDevice(device) {
-    if (this.device && this.device !== device) {
-      this.device.removeEventListener(
-        "gattserverdisconnected",
-        this._boundOnDisconnected,
+  /**
+   * Connect GATT, discover NUS TX/RX, subscribe to notifications, and read initial telemetry.
+   * Serialized via `this._connectInFlight` to prevent overlapping CoreBluetooth connect requests.
+   *
+   * @param {BluetoothDevice} device
+   * @param {{
+   *   silentConnectLog?: boolean,
+   *   quietTelemetry?: boolean,
+   *   abortSignal?: AbortSignal,
+   *   connectTimeoutMs?: number
+   * }} [opts]
+   */
+  async _attachDevice(device, opts = {}) {
+    if (this._connectInFlight) {
+      return this._connectInFlight;
+    }
+
+    const work = (async () => {
+      if (this.device && this.device !== device) {
+        try {
+          this.device.removeEventListener(
+            "gattserverdisconnected",
+            this._boundOnDisconnected,
+          );
+        } catch {}
+      }
+
+      this.device = device;
+      // Remove first so custom WebKit/Bluefy polyfills never double-register listeners
+      try {
+        device.removeEventListener(
+          "gattserverdisconnected",
+          this._boundOnDisconnected,
+        );
+      } catch {}
+      device.addEventListener("gattserverdisconnected", this._boundOnDisconnected);
+
+      if (!opts.silentConnectLog) {
+        this._log("info", `Connecting to ${device.name || "N76 ProMax"}…`);
+      }
+
+      const connectPromise = device.gatt.connect();
+      let server;
+      if (opts.abortSignal || opts.connectTimeoutMs) {
+        const racers = [connectPromise];
+        let timeoutId = null;
+        if (opts.connectTimeoutMs) {
+          racers.push(
+            new Promise((_, reject) => {
+              timeoutId = setTimeout(
+                () => reject(new Error("Connection attempt timed out.")),
+                opts.connectTimeoutMs,
+              );
+            }),
+          );
+        }
+        if (opts.abortSignal) {
+          racers.push(
+            new Promise((_, reject) => {
+              if (opts.abortSignal.aborted) {
+                reject(new DOMException("Aborted", "AbortError"));
+                return;
+              }
+              opts.abortSignal.addEventListener(
+                "abort",
+                () => reject(new DOMException("Aborted", "AbortError")),
+                { once: true },
+              );
+            }),
+          );
+        }
+        try {
+          server = await Promise.race(racers);
+        } catch (raceErr) {
+          // Avoid unhandled rejection if the underlying CoreBluetooth connect resolves or rejects later
+          connectPromise.catch(() => {});
+          throw raceErr;
+        } finally {
+          if (timeoutId !== null) clearTimeout(timeoutId);
+        }
+      } else {
+        server = await connectPromise;
+      }
+
+      if (opts.abortSignal?.aborted) {
+        throw new DOMException("Aborted", "AbortError");
+      }
+
+      this.server = server;
+
+      if (!opts.silentConnectLog) {
+        this._log("info", "Discovering Nordic UART Service (6e400001)…");
+      }
+      const service = await server.getPrimaryService(NUS_SERVICE_UUID);
+      const [txChar, rxChar] = await Promise.all([
+        service.getCharacteristic(NUS_TX_CHAR_UUID),
+        service.getCharacteristic(NUS_RX_CHAR_UUID),
+      ]);
+
+      if (this.rxChar && this.rxChar !== rxChar) {
+        try {
+          this.rxChar.removeEventListener(
+            "characteristicvaluechanged",
+            this._boundOnNotify,
+          );
+        } catch {}
+      }
+
+      this.txChar = txChar;
+      this.rxChar = rxChar;
+      this._writeQueue = Promise.resolve();
+
+      try {
+        rxChar.removeEventListener("characteristicvaluechanged", this._boundOnNotify);
+      } catch {}
+      rxChar.addEventListener("characteristicvaluechanged", this._boundOnNotify);
+      await rxChar.startNotifications();
+
+      this.telemetry.deviceName = device.name || this.telemetry.deviceName || "N76 ProMax";
+      saveDeviceMeta(device);
+
+      this.isReconnecting = false;
+      this.reconnectReason = null;
+      this._log(
+        "ok",
+        `Connected to ${this.telemetry.deviceName}. Subscribed to RX 6e400003.`,
       );
-    }
-    this.device = device;
-    this.device.addEventListener(
-      "gattserverdisconnected",
-      this._boundOnDisconnected,
-    );
+      this._emitConnectionState();
 
-    this._log("info", `Connecting to ${device.name || "BLE Watch"}…`);
-    const server = await device.gatt.connect();
-    this.server = server;
+      if (!opts.quietTelemetry) {
+        // Allow watch connect burst to arrive, then query battery & firmware info if not received yet
+        await sleep(900);
+        if (this.connected && this.telemetry.batteryPercent === null) {
+          await this.requestBattery().catch(() => {});
+          await sleep(150);
+        }
+        if (this.connected && this.telemetry.firmware === null) {
+          await this.requestInfo().catch(() => {});
+        }
+      }
+    })();
 
-    this._log("info", "Discovering Nordic UART Service (6e400001)…");
-    const service = await server.getPrimaryService(NUS_SERVICE_UUID);
-    const [txChar, rxChar] = await Promise.all([
-      service.getCharacteristic(NUS_TX_CHAR_UUID),
-      service.getCharacteristic(NUS_RX_CHAR_UUID),
-    ]);
-
-    this.txChar = txChar;
-    this.rxChar = rxChar;
-
-    rxChar.addEventListener("characteristicvaluechanged", this._boundOnNotify);
-    await rxChar.startNotifications();
-
-    this.telemetry.deviceName = device.name || "N76 ProMax";
-    this._log(
-      "ok",
-      `Connected to ${this.telemetry.deviceName}. Subscribed to RX 6e400003.`,
-    );
-    this._emit("connection", { connected: true, telemetry: { ...this.telemetry } });
-
-    // Allow watch connect burst to arrive, then query battery & firmware info if not received yet
-    await sleep(900);
-    if (this.connected && this.telemetry.batteryPercent === null) {
-      await this.requestBattery().catch(() => {});
-      await sleep(150);
-    }
-    if (this.connected && this.telemetry.firmware === null) {
-      await this.requestInfo().catch(() => {});
+    this._connectInFlight = work;
+    this._connectInFlightIsAuto = Boolean(opts.isAuto);
+    try {
+      await work;
+    } finally {
+      if (this._connectInFlight === work) {
+        this._connectInFlight = null;
+        this._connectInFlightIsAuto = false;
+      }
     }
   }
 
   async disconnect() {
+    this._userInitiatedDisconnect = true;
+    this.stopAutoReconnect();
+
     if (this.rxChar) {
       try {
         this.rxChar.removeEventListener(
@@ -268,23 +740,69 @@ export class N76BleClient {
     if (this.device?.gatt?.connected) {
       this.device.gatt.disconnect();
     }
-    this._cleanupState();
+    this._cleanupState({ clearFlashing: true });
     this._log("info", "Disconnected from watch.");
   }
 
-  _cleanupState() {
+  _cleanupState({ clearFlashing = false } = {}) {
+    if (this.rxChar) {
+      try {
+        this.rxChar.removeEventListener(
+          "characteristicvaluechanged",
+          this._boundOnNotify,
+        );
+      } catch {}
+    }
     this.server = null;
     this.txChar = null;
     this.rxChar = null;
-    this.isFlashing = false;
-    this._ackBuffer.length = 0;
+    this._writeQueue = Promise.resolve();
+    if (clearFlashing) {
+      this.isFlashing = false;
+    }
     this._ackResolver = null;
-    this._emit("connection", { connected: false, telemetry: { ...this.telemetry } });
+    this._ackRejector = null;
+    this._emitConnectionState();
   }
 
   _onDisconnected() {
+    const pendingReject = this._ackRejector;
+    const wasFlashing = this.isFlashing;
+    const withinPostFlashWindow =
+      this._lastFlashCompletedAt > 0 &&
+      Date.now() - this._lastFlashCompletedAt < POST_FLASH_REBOOT_WINDOW_MS;
+
+    this._cleanupState({ clearFlashing: false });
+
+    // Wake up any awaiting _waitForAck immediately instead of hanging 5s
+    if (pendingReject) {
+      pendingReject(new Error("DEVICE_DISCONNECTED"));
+    }
+
+    if (wasFlashing) {
+      // Let flashWatchface() decide whether this was an expected post-final-block reboot or a real mid-transfer drop
+      return;
+    }
+
+    if (this._userInitiatedDisconnect) {
+      return;
+    }
+
+    if (withinPostFlashWindow && this.device) {
+      this._log(
+        "info",
+        "Watch rebooted to apply new watchface — reconnecting automatically…",
+      );
+      this.startAutoReconnect({
+        initialDelayMs: 4500,
+        retryDelayMs: 3000,
+        maxAttempts: 10,
+        reason: "post-flash",
+      });
+      return;
+    }
+
     this._log("warn", "Watch BLE link disconnected.");
-    this._cleanupState();
   }
 
   _onNotify(event) {
@@ -299,6 +817,7 @@ export class N76BleClient {
       if (this._ackResolver) {
         const resolve = this._ackResolver;
         this._ackResolver = null;
+        this._ackRejector = null;
         resolve(ack);
       } else {
         this._ackBuffer.push(ack);
@@ -343,6 +862,9 @@ export class N76BleClient {
     }
     const tx = this.txChar;
     const run = async () => {
+      if (!this.connected || this.txChar !== tx) {
+        throw new Error("Watch is not connected.");
+      }
       if (typeof tx.writeValueWithoutResponse === "function") {
         await tx.writeValueWithoutResponse(pkt);
       } else {
@@ -394,12 +916,16 @@ export class N76BleClient {
     if (this._ackBuffer.length > 0) {
       return Promise.resolve(this._ackBuffer.shift());
     }
+    if (!this.connected) {
+      return Promise.reject(new Error("DEVICE_DISCONNECTED"));
+    }
     return new Promise((resolve, reject) => {
       let settled = false;
       const cleanup = () => {
         clearTimeout(timer);
         if (signal) signal.removeEventListener("abort", onAbort);
         if (this._ackResolver === onAck) this._ackResolver = null;
+        if (this._ackRejector === onReject) this._ackRejector = null;
       };
       const onAck = (ack) => {
         if (settled) return;
@@ -407,20 +933,21 @@ export class N76BleClient {
         cleanup();
         resolve(ack);
       };
-      const onAbort = () => {
+      const onReject = (err) => {
         if (settled) return;
         settled = true;
         cleanup();
-        reject(new DOMException("Upload aborted by user.", "AbortError"));
+        reject(err);
+      };
+      const onAbort = () => {
+        onReject(new DOMException("Upload aborted by user.", "AbortError"));
       };
       const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        reject(new Error("ACK_TIMEOUT"));
+        onReject(new Error("ACK_TIMEOUT"));
       }, timeoutMs);
 
       this._ackResolver = onAck;
+      this._ackRejector = onReject;
       if (signal) {
         if (signal.aborted) {
           onAbort();
@@ -433,6 +960,13 @@ export class N76BleClient {
 
   /**
    * Validate and flash a 240x288 Wearfit `.bin` watchface over BLE (`0xB0`/`0xAF` + CRC-16/MODBUS).
+   *
+   * Handles HS6621 watch behavior cleanly:
+   *  - Once all frames of the final block (`isLast = 1`) are transmitted, the watch frequently
+   *    reboots immediately to apply the new watchface and drops BLE before or right after the
+   *    final `0xB0 02 ... 01` ACK arrives. That disconnect is recognized as success (`rebootedOnFinish`)
+   *    and triggers automatic reconnection to the retained `BluetoothDevice` handle.
+   *
    * @param {Uint8Array} binBytes
    * @param {{
    *   frameData?: number,
@@ -456,6 +990,9 @@ export class N76BleClient {
     if (!check.valid) {
       throw new Error(`Safety validation blocked flash: ${check.errors.join(" ")}`);
     }
+
+    this.stopAutoReconnect();
+    this._userInitiatedDisconnect = false;
 
     const env = detectEnvironment();
     const frameData = Math.max(
@@ -492,6 +1029,25 @@ export class N76BleClient {
     let totalRetries = 0;
     let completed = false;
     let aborted = false;
+    let rebootedOnFinish = false;
+
+    const emitFinalProgress = (crcHex) => {
+      const elapsedSec = Math.max(0.05, (performance.now() - tStart) / 1000);
+      const kbps = total / elapsedSec / 1024;
+      onProgress({
+        block: nBlocks,
+        totalBlocks: nBlocks,
+        pct: 100,
+        bytesSent: total,
+        totalBytes: total,
+        kbps,
+        etaSec: 0,
+        elapsedSec,
+        retries: totalRetries,
+        crcHex,
+        done: true,
+      });
+    };
 
     try {
       this._ackBuffer.length = 0;
@@ -515,23 +1071,73 @@ export class N76BleClient {
         // Drain stale ACKs before sending block
         this._ackBuffer.length = 0;
 
+        const isFinalBlock = idx === nBlocks - 1;
         const { header, frames, crc, chunkLen } = buildBlockPackets(
           binBytes,
           idx,
           frameData,
           BLOCK_SIZE,
         );
+        const crcHex = `0x${crc.toString(16).toUpperCase().padStart(4, "0")}`;
 
-        await this.writeTx(header);
-        await sleep(frameDelayMs);
+        let finalBlockTransmitted = false;
 
-        for (const frame of frames) {
-          if (signal?.aborted) {
-            aborted = true;
-            throw new DOMException("Upload aborted by user.", "AbortError");
-          }
-          await this.writeTx(frame);
+        try {
+          await this.writeTx(header);
           await sleep(frameDelayMs);
+
+          for (let fi = 0; fi < frames.length; fi++) {
+            if (signal?.aborted) {
+              aborted = true;
+              throw new DOMException("Upload aborted by user.", "AbortError");
+            }
+            const isVeryLastFrame =
+              isFinalBlock && !probeBlock0Only && fi === frames.length - 1;
+            try {
+              await this.writeTx(frames[fi]);
+            } catch (writeErr) {
+              if (isVeryLastFrame && isDisconnectError(writeErr)) {
+                await sleep(250);
+                if (
+                  !this.connected ||
+                  /disconnect|not connected/i.test(String(writeErr?.message || ""))
+                ) {
+                  finalBlockTransmitted = true;
+                  rebootedOnFinish = true;
+                  completed = true;
+                  this._log(
+                    "ok",
+                    `Final block ${idx}/${nBlocks - 1} (${chunkLen}B, CRC ${crcHex}) sent — watch rebooted to apply watchface.`,
+                  );
+                  emitFinalProgress(crcHex);
+                  break;
+                }
+              }
+              throw writeErr;
+            }
+            await sleep(frameDelayMs);
+          }
+        } catch (txErr) {
+          if (txErr?.name === "AbortError") {
+            aborted = true;
+            throw txErr;
+          }
+          if (isDisconnectError(txErr) || !this.connected) {
+            throw new Error(
+              `Watch disconnected at block ${idx + 1}/${nBlocks} (${Math.round(
+                (idx / nBlocks) * 100,
+              )}%). Keep the watch close and try again.`,
+            );
+          }
+          throw txErr;
+        }
+
+        if (completed) {
+          break;
+        }
+
+        if (isFinalBlock && !probeBlock0Only) {
+          finalBlockTransmitted = true;
         }
 
         let ack;
@@ -542,6 +1148,25 @@ export class N76BleClient {
             aborted = true;
             throw err;
           }
+
+          if (err?.message === "DEVICE_DISCONNECTED" || !this.connected) {
+            if (finalBlockTransmitted && !probeBlock0Only && !aborted) {
+              rebootedOnFinish = true;
+              completed = true;
+              this._log(
+                "ok",
+                `Final block ${idx}/${nBlocks - 1} (${chunkLen}B, CRC ${crcHex}) sent — watch rebooted to apply watchface.`,
+              );
+              emitFinalProgress(crcHex);
+              break;
+            }
+            throw new Error(
+              `Watch disconnected at block ${idx + 1}/${nBlocks} (${Math.round(
+                (idx / nBlocks) * 100,
+              )}%). Keep the watch close and try again.`,
+            );
+          }
+
           retries += 1;
           totalRetries += 1;
           this._log(
@@ -558,16 +1183,16 @@ export class N76BleClient {
 
         retries = 0;
         const elapsedSec = Math.max(0.05, (performance.now() - tStart) / 1000);
-        const bytesDone = Math.min(total, ack.doneFlag === 1 ? total : ack.nextIndex * BLOCK_SIZE);
-        const pct = ack.doneFlag === 1 ? 100 : Math.min(99.9, (ack.nextIndex / nBlocks) * 100);
+        const isDone = ack.doneFlag === 1 || (!probeBlock0Only && ack.nextIndex >= nBlocks);
+        const bytesDone = Math.min(total, isDone ? total : ack.nextIndex * BLOCK_SIZE);
+        const pct = isDone ? 100 : Math.min(99.9, (ack.nextIndex / nBlocks) * 100);
         const kbps = bytesDone / elapsedSec / 1024;
         const remBytes = Math.max(0, total - bytesDone);
         const etaSec = kbps > 0.1 ? remBytes / (kbps * 1024) : 0;
-        const crcHex = `0x${crc.toString(16).toUpperCase().padStart(4, "0")}`;
 
         if (
           idx === 0 ||
-          ack.doneFlag === 1 ||
+          isDone ||
           ack.nextIndex !== idx + 1 ||
           idx % 10 === 0 ||
           idx === nBlocks - 1
@@ -579,7 +1204,7 @@ export class N76BleClient {
         }
 
         onProgress({
-          block: idx + 1,
+          block: isDone ? nBlocks : idx + 1,
           totalBlocks: nBlocks,
           pct,
           bytesSent: bytesDone,
@@ -589,7 +1214,7 @@ export class N76BleClient {
           elapsedSec,
           retries: totalRetries,
           crcHex,
-          done: ack.doneFlag === 1,
+          done: isDone,
         });
 
         if (probeBlock0Only) {
@@ -598,7 +1223,7 @@ export class N76BleClient {
           break;
         }
 
-        if (ack.doneFlag === 1) {
+        if (isDone) {
           completed = true;
           break;
         }
@@ -606,13 +1231,18 @@ export class N76BleClient {
         idx = ack.nextIndex;
       }
     } finally {
-      if (this.connected) {
+      if (this.connected && !rebootedOnFinish) {
         this._log("tx", `TX STOP: ${toHex(CMD_UPLOAD_STOP)}`);
         try {
           await this.writeTx(CMD_UPLOAD_STOP);
           await sleep(250);
         } catch (stopErr) {
-          this._log("warn", `Warning sending STOP: ${stopErr.message}`);
+          if (completed && isDisconnectError(stopErr)) {
+            rebootedOnFinish = true;
+            this._log("info", "Watch disconnected while applying watchface.");
+          } else {
+            this._log("warn", `Warning sending STOP: ${stopErr.message}`);
+          }
         }
       }
       if (wakeLock) {
@@ -623,7 +1253,11 @@ export class N76BleClient {
         }
       }
       this.isFlashing = false;
+      if (completed && !aborted && !probeBlock0Only) {
+        this._lastFlashCompletedAt = Date.now();
+      }
       this._emit("flash-state", { isFlashing: false });
+      this._emitConnectionState();
     }
 
     const elapsedSec = Math.max(0.05, (performance.now() - tStart) / 1000);
@@ -635,10 +1269,21 @@ export class N76BleClient {
           ? `Block-0 probe succeeded in ${elapsedSec.toFixed(1)}s.`
           : `Upload COMPLETE: ${total.toLocaleString()} B in ${elapsedSec.toFixed(1)}s (${kbps.toFixed(1)} KB/s, ${totalRetries} retries).`,
       );
+
+      // If the watch already rebooted/disconnected during finish, automatically reconnect to our retained handle
+      if (!probeBlock0Only && !this.connected && this.device && !this._userInitiatedDisconnect) {
+        this.startAutoReconnect({
+          initialDelayMs: 4500,
+          retryDelayMs: 3000,
+          maxAttempts: 10,
+          reason: "post-flash",
+        });
+      }
     }
 
     return {
       completed,
+      rebootedOnFinish: rebootedOnFinish || !this.connected,
       probeBlock0Only,
       elapsedSec,
       kbps,

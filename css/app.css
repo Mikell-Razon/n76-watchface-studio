@@ -248,7 +248,8 @@ li {
   color: var(--status-ok);
 }
 
-.ble-pill[data-state="flashing"] {
+.ble-pill[data-state="flashing"],
+.ble-pill[data-state="reconnecting"] {
   background-color: var(--accent-tint);
   border-color: var(--accent);
   color: var(--accent);
@@ -271,8 +272,27 @@ li {
   background-color: var(--status-err-dot);
 }
 
-.ble-pill[data-state="flashing"] .status-dot {
+.ble-pill[data-state="flashing"] .status-dot,
+.ble-pill[data-state="reconnecting"] .status-dot {
   background-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ble-pill[data-state="reconnecting"] .status-dot {
+    animation: apple-status-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes apple-status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.35;
+    scale: 0.82;
+  }
 }
 
 /* Compact Header Theme Toggle */
@@ -1171,6 +1191,10 @@ li {
 
 .page-status[data-ok="true"] {
   color: var(--status-ok);
+}
+
+.page-status[data-state="reconnecting"] {
+  color: var(--accent);
 }
 
 .studio-card {

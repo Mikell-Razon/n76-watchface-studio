@@ -354,6 +354,14 @@
             <button type="button" class="btn btn--primary btn--full" id="watch-connect-btn">
               Connect Watch
             </button>
+            <div class="btn-row" id="watch-connect-alt-row">
+              <button type="button" class="btn btn--secondary" id="watch-connect-nus-btn">
+                Find Paired Watch
+              </button>
+              <button type="button" class="btn btn--secondary" id="watch-scan-new-btn" hidden>
+                Scan All
+              </button>
+            </div>
             <button type="button" class="btn btn--secondary btn--full" id="watch-disconnect-btn" hidden>
               Disconnect
             </button>
@@ -412,9 +420,6 @@
           <details class="disclosure">
             <summary>Advanced Bluetooth</summary>
             <div class="disclosure-body">
-              <button type="button" class="btn btn--secondary btn--full" id="watch-connect-nus-btn">
-                Scan Already-Connected (NUS)
-              </button>
               <div class="form-field">
                 <label for="ble-frame-select" class="form-label">Frame Payload Size</label>
                 <select id="ble-frame-select" class="select-input">
@@ -515,9 +520,9 @@
             <summary>Connection Tips</summary>
             <div class="disclosure-body">
               <ol class="guide-list">
-                <li>Keep <strong>Settings → Bluefy → Bluetooth</strong> enabled.</li>
-                <li>If N76 ProMax isn’t listed, disconnect it in iOS Bluetooth Settings or Wearfit Pro so it advertises BLE.</li>
-                <li>Keep Bluefy open during transfer, then wait ~15s while the watch applies the face.</li>
+                <li>Keep <strong>Settings → Bluefy → Bluetooth</strong> enabled and keep this tab open between flashes so it reconnects automatically after the watch reboots.</li>
+                <li>After a page reload, if <strong>N76 ProMax</strong> isn’t listed, tap <strong>Find Paired Watch</strong> in the Watch tab (supported in <strong>WebBLE</strong>), or tap <strong>Disconnect</strong> (not <em>Forget This Device</em>) in <strong>iOS Settings → Bluetooth → N76 ProMax (i)</strong> so it advertises again without re-pairing.</li>
+                <li>Keep the browser open during transfer, then wait ~15s while the watch applies the face and reconnects.</li>
               </ol>
             </div>
           </details>

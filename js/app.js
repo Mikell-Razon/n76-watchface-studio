@@ -698,7 +698,11 @@ function syncStageAndInspector() {
   const previewAlt = `${face.name} watchface preview`;
   const glowColor = pickAmbientGlowColor(variant.swatches);
   const cleanMeta = `${face.kind} · ${formatBytes(variant.size)} · ~${variant.estSeconds}s`;
-  const flashLabel = ble.connected ? "Flash Watch" : "Connect & Flash";
+  const flashLabel = ble.connected
+    ? "Flash Watch"
+    : ble.hasSessionDevice
+      ? "Reconnect & Flash"
+      : "Connect & Flash";
 
   const targets = [
     {
@@ -943,6 +947,10 @@ function setFlashPhase(phase) {
   flashFooterProgress.hidden = phase !== "progress";
   flashFooterResult.hidden = phase !== "result";
   flashCloseX.hidden = phase === "progress";
+
+  if (phase === "result" && flashDialog.open) {
+    requestAnimationFrame(() => flashDoneBtn?.focus());
+  }
 }
 
 async function prepareFlashFlow({ title, variantLabel, slug, variantId, bytes }) {
@@ -967,7 +975,11 @@ async function prepareFlashFlow({ title, variantLabel, slug, variantId, bytes })
       }</span>
     `;
     flashStartBtn.disabled = false;
-    flashStartBtn.textContent = ble.connected ? "Flash Watch" : "Connect & Flash";
+    flashStartBtn.textContent = ble.connected
+      ? "Flash Watch"
+      : ble.hasSessionDevice
+        ? "Reconnect & Flash"
+        : "Connect & Flash";
   } else {
     flashValidationBox.dataset.state = "error";
     flashValidationBox.innerHTML = `
@@ -988,12 +1000,14 @@ async function executePendingFlash() {
   try {
     if (!ble.connected) {
       flashStartBtn.disabled = true;
-      flashStartBtn.textContent = "Connecting…";
+      flashStartBtn.textContent = ble.hasSessionDevice ? "Reconnecting…" : "Connecting…";
       await ble.connect();
     }
   } catch (err) {
     flashStartBtn.disabled = false;
-    flashStartBtn.textContent = "Connect & Flash";
+    flashStartBtn.textContent = ble.hasSessionDevice
+      ? "Reconnect & Flash"
+      : "Connect & Flash";
     flashValidationBox.dataset.state = "error";
     flashValidationBox.innerHTML = `
       <strong>Connection Failed</strong>
@@ -1043,11 +1057,15 @@ async function executePendingFlash() {
         <span>Completed in ${result.elapsedSec.toFixed(1)}s. Watchface was not overwritten.</span>
       `;
     } else {
+      const rebootNote =
+        result.rebootedOnFinish || !ble.connected
+          ? "Watch is rebooting to apply it — reconnecting automatically…"
+          : "Watch will apply it shortly and reconnect automatically if it reboots.";
       flashResultBox.innerHTML = `
         <strong>${job.title} Sent</strong>
-        <span>${formatBytes(result.totalBytes)} in ${result.elapsedSec.toFixed(
-          1,
-        )}s. Wait ~15s while your watch applies it.</span>
+        <span id="flash-reconnect-note" aria-live="polite">${formatBytes(
+          result.totalBytes,
+        )} in ${result.elapsedSec.toFixed(1)}s. ${rebootNote}</span>
       `;
       if (job.slug) {
         state.lastFlashed = {
@@ -1147,7 +1165,9 @@ const metricBattery = document.getElementById("metric-battery");
 const metricFirmware = document.getElementById("metric-firmware");
 const metricLastFace = document.getElementById("metric-last-face");
 const watchConnectBtn = document.getElementById("watch-connect-btn");
+const watchConnectAltRow = document.getElementById("watch-connect-alt-row");
 const watchConnectNusBtn = document.getElementById("watch-connect-nus-btn");
+const watchScanNewBtn = document.getElementById("watch-scan-new-btn");
 const watchDisconnectBtn = document.getElementById("watch-disconnect-btn");
 const cmdButtons = [
   document.getElementById("cmd-time-btn"),
@@ -1160,6 +1180,8 @@ const cmdButtons = [
 function updateTelemetryUI() {
   const t = ble.telemetry;
   const connected = ble.connected;
+  const reconnecting = ble.isReconnecting;
+  const hasSession = ble.hasSessionDevice;
 
   if (ble.isFlashing) {
     headerBleBtn.dataset.state = "flashing";
@@ -1168,13 +1190,25 @@ function updateTelemetryUI() {
     headerBleBtn.dataset.state = "connected";
     headerBleLabel.textContent =
       t.batteryPercent !== null ? `${t.batteryPercent}%` : "Connected";
+  } else if (reconnecting) {
+    headerBleBtn.dataset.state = "reconnecting";
+    headerBleLabel.textContent = "Reconnecting…";
   } else {
     headerBleBtn.dataset.state = "disconnected";
-    headerBleLabel.textContent = "Connect";
+    headerBleLabel.textContent = hasSession ? "Reconnect" : "Connect";
   }
 
-  watchConnBadge.textContent = connected ? "Connected" : "Offline";
+  watchConnBadge.textContent = connected
+    ? "Connected"
+    : reconnecting
+      ? "Reconnecting…"
+      : "Offline";
   watchConnBadge.dataset.ok = String(connected);
+  watchConnBadge.dataset.state = connected
+    ? "connected"
+    : reconnecting
+      ? "reconnecting"
+      : "offline";
 
   metricBattery.textContent =
     t.batteryPercent !== null
@@ -1184,7 +1218,25 @@ function updateTelemetryUI() {
   metricLastFace.textContent = state.lastFlashed?.name || "None";
 
   watchConnectBtn.hidden = connected;
-  watchDisconnectBtn.hidden = !connected;
+  watchConnectBtn.disabled = reconnecting || ble.isFlashing;
+  watchConnectBtn.textContent = reconnecting
+    ? "Reconnecting…"
+    : hasSession
+      ? "Reconnect Watch"
+      : "Connect Watch";
+
+  if (watchConnectAltRow) {
+    watchConnectAltRow.hidden = connected;
+  }
+  if (watchConnectNusBtn) {
+    watchConnectNusBtn.hidden = connected || reconnecting;
+  }
+  if (watchScanNewBtn) {
+    watchScanNewBtn.hidden = connected || !hasSession;
+  }
+
+  watchDisconnectBtn.hidden = !connected && !reconnecting;
+  watchDisconnectBtn.textContent = reconnecting ? "Stop Reconnecting" : "Disconnect";
 
   for (const btn of cmdButtons) {
     if (btn) btn.disabled = !connected || ble.isFlashing;
@@ -1193,20 +1245,21 @@ function updateTelemetryUI() {
   syncStageAndInspector();
 }
 
-async function triggerConnect(mode = "auto") {
+async function triggerConnect(mode = "auto", { forcePicker = false } = {}) {
   try {
     watchConnectBtn.disabled = true;
     if (watchConnectNusBtn) watchConnectNusBtn.disabled = true;
-    await ble.connect({ mode });
+    if (watchScanNewBtn) watchScanNewBtn.disabled = true;
+    await ble.connect({ mode, forcePicker });
     showToast(`Connected to ${ble.telemetry.deviceName || "N76 ProMax"}`);
   } catch (err) {
-    if (err?.name !== "NotFoundError") {
+    if (err?.name !== "NotFoundError" && err?.name !== "AbortError") {
       appendLog("err", err.message);
       showToast(err.message, 4500);
     }
   } finally {
-    watchConnectBtn.disabled = false;
     if (watchConnectNusBtn) watchConnectNusBtn.disabled = false;
+    if (watchScanNewBtn) watchScanNewBtn.disabled = false;
     updateTelemetryUI();
   }
 }
@@ -1379,7 +1432,7 @@ function wireEvents() {
   });
 
   headerBleBtn?.addEventListener("click", () => {
-    if (ble.connected) {
+    if (ble.connected || ble.isReconnecting) {
       switchView("watch");
     } else if (env.isSafariWithoutBle) {
       switchView("watch");
@@ -1390,8 +1443,38 @@ function wireEvents() {
   });
 
   watchConnectBtn?.addEventListener("click", () => triggerConnect("auto"));
-  watchConnectNusBtn?.addEventListener("click", () => triggerConnect("nus"));
-  watchDisconnectBtn?.addEventListener("click", () => ble.disconnect());
+  watchConnectNusBtn?.addEventListener("click", () =>
+    triggerConnect("nus", { forcePicker: true }),
+  );
+  watchScanNewBtn?.addEventListener("click", () =>
+    triggerConnect("all", { forcePicker: true }),
+  );
+  watchDisconnectBtn?.addEventListener("click", () => {
+    if (ble.isReconnecting && !ble.connected) {
+      ble.stopAutoReconnect();
+      showToast("Auto-reconnect paused");
+    } else {
+      ble.disconnect();
+    }
+  });
+
+  // Gently reconnect when returning to the browser tab if we still hold the watch handle
+  document.addEventListener("visibilitychange", () => {
+    if (
+      document.visibilityState === "visible" &&
+      !ble.connected &&
+      !ble.isFlashing &&
+      !ble.isReconnecting &&
+      ble.hasSessionDevice
+    ) {
+      ble.startAutoReconnect({
+        initialDelayMs: 400,
+        retryDelayMs: 2500,
+        maxAttempts: 3,
+        reason: "resume",
+      });
+    }
+  });
 
   document.getElementById("cmd-time-btn")?.addEventListener("click", async () => {
     try {
@@ -1532,6 +1615,14 @@ function wireEvents() {
   ble.subscribe((ev) => {
     if (ev.type === "log") {
       appendLog(ev.detail.level, ev.detail.message, ev.detail.ts);
+    } else if (ev.type === "reconnected") {
+      updateTelemetryUI();
+      const note = document.getElementById("flash-reconnect-note");
+      if (note && flashDialog.open && !flashPhaseResult.hidden) {
+        note.textContent = "Watch applied the face and reconnected — ready to flash another.";
+      } else {
+        showToast("Watch reconnected");
+      }
     } else if (
       ev.type === "connection" ||
       ev.type === "telemetry" ||
@@ -1584,6 +1675,11 @@ async function init() {
 
     await registerServiceWorker();
     await refreshOfflineStats();
+
+    // Silently restore previously authorized watch on browsers supporting getDevices()
+    if (env.supportsGetDevices) {
+      ble.tryRestoreAuthorizedDevice({ silent: true }).catch(() => {});
+    }
   } catch (err) {
     appendLog("err", `Startup failed: ${err.message}`);
     if (faceGrid) {
