@@ -140,7 +140,19 @@ export class N76BleClient {
 
   /**
    * Connect to the N76 Pro Max over Web Bluetooth.
-   * @param {{ acceptAll?: boolean }} [opts]
+   *
+   * Discovery modes:
+   *  - "auto" (default):
+   *      * On iOS / Bluefy: uses `acceptAllDevices: true` with `optionalServices`
+   *        because Bluefy's CoreBluetooth wrapper drops devices when `filters`
+   *        includes unadvertised service UUIDs (N76 ProMax advertises 0xFEE7/0x3802,
+   *        NOT Nordic UART 6e400001).
+   *      * On Desktop Chrome/Edge: filters by `namePrefix: "N76"` or advertised `0xFEE7`.
+   *  - "all": always uses `acceptAllDevices: true`.
+   *  - "nus": filters strictly by `services: [NUS_SERVICE_UUID]` so CoreBluetooth
+   *    can invoke `retrieveConnectedPeripherals(withServices:)` if supported.
+   *
+   * @param {{ mode?: "auto" | "all" | "nus", acceptAll?: boolean }} [opts]
    */
   async connect(opts = {}) {
     const env = detectEnvironment();
@@ -152,25 +164,39 @@ export class N76BleClient {
       );
     }
 
-    const requestOptions = opts.acceptAll
-      ? {
-          acceptAllDevices: true,
-          optionalServices: [NUS_SERVICE_UUID],
-        }
-      : {
-          filters: [
-            { namePrefix: "N76" },
-            { namePrefix: "Wearfit" },
-            { services: [NUS_SERVICE_UUID] },
-          ],
-          optionalServices: [NUS_SERVICE_UUID],
-        };
+    const mode = opts.acceptAll ? "all" : (opts.mode || "auto");
+    const WEARFIT_ADV_UUID = "0000fee7-0000-1000-8000-00805f9b34fb";
+    const VENDOR_ADV_UUID = "00003802-0000-1000-8000-00805f9b34fb";
+    const optionalServices = [NUS_SERVICE_UUID, WEARFIT_ADV_UUID, VENDOR_ADV_UUID];
+
+    let requestOptions;
+    if (mode === "all" || (mode === "auto" && env.isIOS)) {
+      requestOptions = {
+        acceptAllDevices: true,
+        optionalServices,
+      };
+    } else if (mode === "nus") {
+      requestOptions = {
+        filters: [{ services: [NUS_SERVICE_UUID] }],
+        optionalServices,
+      };
+    } else {
+      requestOptions = {
+        filters: [
+          { namePrefix: "N76" },
+          { services: [WEARFIT_ADV_UUID] },
+        ],
+        optionalServices,
+      };
+    }
 
     this._log(
       "info",
-      opts.acceptAll
-        ? "Opening BLE picker (all nearby devices)…"
-        : "Scanning for N76 ProMax (NUS service optional)…",
+      mode === "nus"
+        ? "Scanning by Nordic UART Service UUID (6e400001)…"
+        : requestOptions.acceptAllDevices
+          ? "Opening BLE picker (all nearby advertising devices)…"
+          : "Scanning for N76 ProMax (name/0xFEE7)…",
     );
 
     const device = await navigator.bluetooth.requestDevice(requestOptions);

@@ -1187,7 +1187,7 @@ const metricFirmware = document.getElementById("metric-firmware");
 const metricScreen = document.getElementById("metric-screen");
 const metricLastFace = document.getElementById("metric-last-face");
 const watchConnectBtn = document.getElementById("watch-connect-btn");
-const watchConnectAllBtn = document.getElementById("watch-connect-all-btn");
+const watchConnectNusBtn = document.getElementById("watch-connect-nus-btn");
 const watchDisconnectBtn = document.getElementById("watch-disconnect-btn");
 const cmdButtons = [
   document.getElementById("cmd-time-btn"),
@@ -1232,7 +1232,7 @@ function updateTelemetryUI() {
   metricLastFace.textContent = state.lastFlashed?.name || "None";
 
   watchConnectBtn.hidden = connected;
-  watchConnectAllBtn.hidden = connected;
+  watchConnectNusBtn.hidden = connected;
   watchDisconnectBtn.hidden = !connected;
 
   for (const btn of cmdButtons) {
@@ -1242,11 +1242,11 @@ function updateTelemetryUI() {
   syncStageAndInspector();
 }
 
-async function triggerConnect(acceptAll = false) {
+async function triggerConnect(mode = "auto") {
   try {
     watchConnectBtn.disabled = true;
-    watchConnectAllBtn.disabled = true;
-    await ble.connect({ acceptAll });
+    watchConnectNusBtn.disabled = true;
+    await ble.connect({ mode });
     showToast(`Connected to ${ble.telemetry.deviceName || "N76 ProMax"}`);
   } catch (err) {
     if (err?.name !== "NotFoundError") {
@@ -1257,7 +1257,7 @@ async function triggerConnect(acceptAll = false) {
     }
   } finally {
     watchConnectBtn.disabled = false;
-    watchConnectAllBtn.disabled = false;
+    watchConnectNusBtn.disabled = false;
     updateTelemetryUI();
   }
 }
@@ -1458,13 +1458,13 @@ function wireEvents() {
       switchView("watch");
       showToast("Open this page in Bluefy to connect over BLE.");
     } else {
-      triggerConnect(false);
+      triggerConnect("auto");
     }
   });
 
   // Watch utilities
-  watchConnectBtn?.addEventListener("click", () => triggerConnect(false));
-  watchConnectAllBtn?.addEventListener("click", () => triggerConnect(true));
+  watchConnectBtn?.addEventListener("click", () => triggerConnect("auto"));
+  watchConnectNusBtn?.addEventListener("click", () => triggerConnect("nus"));
   watchDisconnectBtn?.addEventListener("click", () => ble.disconnect());
 
   document.getElementById("cmd-time-btn")?.addEventListener("click", async () => {
