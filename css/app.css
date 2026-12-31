@@ -33,6 +33,7 @@ body {
   font-size: var(--font-size-base);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--transition-normal), color var(--transition-normal);
 }
 
 img,
@@ -123,10 +124,15 @@ li {
   background-color: var(--bg-header);
   backdrop-filter: blur(22px) saturate(180%);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 1px solid transparent;
   padding-top: max(var(--space-1), env(safe-area-inset-top));
   padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
   padding-bottom: var(--space-1);
+  transition: border-color var(--transition-normal), background-color var(--transition-normal);
+}
+
+.app-header[data-scrolled="true"] {
+  border-bottom-color: var(--border-hairline);
 }
 
 .header-inner {
@@ -324,6 +330,7 @@ li {
 
 .app-main {
   min-height: calc(100dvh - var(--header-height));
+  background-color: var(--bg-canvas);
   /* Generous clearance so faces scroll gracefully behind the floating Liquid Glass dock */
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
@@ -334,6 +341,21 @@ li {
 
 .view-panel[data-active="true"] {
   display: block;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: apple-view-in 260ms var(--ease-apple) backwards;
+  }
+}
+
+@keyframes apple-view-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 
 .env-banner {
@@ -448,15 +470,42 @@ li {
 }
 
 .apple-segment {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1);
+  gap: var(--space-0);
   padding: var(--space-1);
   background-color: var(--bg-seg-track);
   border-radius: var(--radius-full);
+  isolation: isolate;
+}
+
+/* Sliding elevated pill thumb (matches native iOS UISegmentedControl & wf_app.py) */
+.segment-thumb {
+  position: absolute;
+  inset-block: var(--space-1);
+  inset-inline-start: var(--space-1);
+  width: calc((100% - var(--space-2)) / 3);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-seg-thumb);
+  border: 1px solid var(--bg-seg-thumb-border);
+  box-shadow: var(--shadow-thumb);
+  pointer-events: none;
+  z-index: 0;
+  transform: translateX(calc(var(--seg-index, 0) * 100%));
+  transition: transform 280ms var(--ease-apple);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .segment-thumb {
+    transition: transform 320ms var(--ease-apple);
+    transition-timing-function: linear(0, 0.42 16%, 0.88 38%, 1.02 64%, 1);
+  }
 }
 
 .apple-segment-btn {
+  position: relative;
+  z-index: 1;
   min-height: var(--touch-target);
   padding: var(--space-2) var(--space-2);
   border: 1px solid transparent;
@@ -469,7 +518,7 @@ li {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
 .apple-segment-btn:hover {
@@ -477,11 +526,8 @@ li {
 }
 
 .apple-segment-btn[aria-pressed="true"] {
-  background-color: var(--bg-seg-thumb);
-  border-color: var(--bg-seg-thumb-border);
   color: var(--text-primary);
   font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-thumb);
 }
 
 /* ==========================================================================
@@ -509,7 +555,27 @@ li {
   color: var(--text-secondary);
   text-align: center;
   cursor: pointer;
-  transition: background-color var(--transition-fast), scale var(--transition-fast);
+  transition: background-color var(--transition-fast), scale 220ms var(--ease-apple);
+}
+
+/* Subtle Apple staggered reveal on first 12 tiles when gallery mounts/filters */
+.face-tile--enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: apple-tile-in 320ms var(--ease-apple) var(--tile-delay, 0ms) backwards;
+  }
+}
+
+@keyframes apple-tile-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
 }
 
 .face-tile--deferred {
@@ -523,7 +589,7 @@ li {
 }
 
 .face-tile:active {
-  scale: 0.96;
+  scale: 0.95;
 }
 
 .face-tile[aria-current="true"] {
@@ -762,6 +828,23 @@ li {
   transition: filter var(--transition-aod), opacity var(--transition-aod);
 }
 
+.stage-watch-screen img.is-swapping {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: apple-face-swap 240ms var(--ease-apple);
+  }
+}
+
+@keyframes apple-face-swap {
+  from {
+    opacity: 0.55;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
 .stage-watch-screen[data-aod="true"] img {
   filter: brightness(0.46) saturate(0.75) contrast(1.06);
 }
@@ -898,9 +981,9 @@ li {
   margin-inline-start: -3px;
 }
 
-/* Simplified Inspector Footer (Primary CTA + Quiet Utility Row) */
+/* Simplified Inspector Footer (Seamless with canvas so overscroll never seams) */
 .inspector-footer {
-  background-color: var(--bg-sidebar);
+  background-color: var(--bg-canvas);
   border-top: 1px solid var(--border-hairline);
   padding: var(--space-4) var(--space-5) max(var(--space-4), env(safe-area-inset-bottom));
   display: flex;
@@ -1331,7 +1414,7 @@ li {
   pointer-events: auto;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1);
+  gap: var(--space-0);
   width: min(100%, 21.5rem);
   padding: var(--space-1);
   border-radius: var(--radius-full);
@@ -1360,11 +1443,39 @@ li {
   background: linear-gradient(180deg var(--in-oklab), var(--glass-border), transparent);
   opacity: 0.35;
   pointer-events: none;
+  z-index: 0;
+}
+
+/* Gliding Liquid Glass Active Lens Pill */
+.liquid-nav-lens {
+  position: absolute;
+  inset-block: var(--space-1);
+  inset-inline-start: var(--space-1);
+  width: calc((100% - var(--space-2)) / 3);
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    180deg var(--in-oklab),
+    var(--glass-lens-top) 0%,
+    var(--glass-lens-bot) 100%
+  );
+  border: 1px solid var(--glass-lens-border);
+  box-shadow: var(--shadow-glass-lens);
+  pointer-events: none;
+  z-index: 1;
+  transform: translateX(calc(var(--active-tab, 0) * 100%));
+  transition: transform 300ms var(--ease-apple);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .liquid-nav-lens {
+    transition: transform 360ms var(--ease-apple);
+    transition-timing-function: linear(0, 0.38 14%, 0.85 32%, 1.03 56%, 1.006 76%, 1);
+  }
 }
 
 .liquid-tab-btn {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1380,15 +1491,13 @@ li {
   font-weight: var(--font-weight-medium);
   line-height: var(--leading-none);
   cursor: pointer;
-  transition: color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast), scale 180ms ease-out;
+  transition: color var(--transition-fast), scale 180ms ease-out;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .liquid-tab-btn {
     transition:
       color var(--transition-fast),
-      background var(--transition-fast),
-      box-shadow var(--transition-fast),
       scale 260ms linear(0, 0.45 18%, 1.06 42%, 0.98 68%, 1);
   }
 }
@@ -1400,19 +1509,18 @@ li {
 .liquid-tab-btn svg {
   width: 1.25rem;
   height: 1.25rem;
+  transition: scale var(--transition-fast);
 }
 
-/* Illuminated Liquid Glass Lens on Active Tab */
 .liquid-tab-btn[aria-current="page"] {
-  background: linear-gradient(
-    180deg var(--in-oklab),
-    var(--glass-lens-top) 0%,
-    var(--glass-lens-bot) 100%
-  );
-  border-color: var(--glass-lens-border);
   color: var(--accent-cta);
   font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-glass-lens);
+}
+
+.liquid-tab-btn[aria-current="page"] svg {
+  @media (prefers-reduced-motion: no-preference) {
+    scale: 1.06;
+  }
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .liquid-tab-btn[aria-current="page"] {
@@ -1588,11 +1696,31 @@ dialog[open]:where(:not([data-closing]))::backdrop {
 .dialog-footer {
   padding: var(--space-4) var(--space-5) max(var(--space-4), env(safe-area-inset-bottom));
   border-top: 1px solid var(--border-hairline);
-  background-color: var(--bg-sidebar);
+  background-color: var(--bg-canvas);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   flex-shrink: 0;
+}
+
+/* Subtle Hero Watch Scale-In inside Bottom Sheet */
+dialog.sheet-dialog[open]:where(:not([data-closing])) .stage-watch-bezel {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: apple-hero-reveal 360ms var(--ease-apple) backwards;
+  }
+}
+
+@keyframes apple-hero-reveal {
+  from {
+    opacity: 0;
+    scale: 0.93;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
 }
 
 /* ==========================================================================
@@ -1753,6 +1881,10 @@ dialog[open]:where(:not([data-closing]))::backdrop {
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
+  }
+
+  .desktop-inspector-pane .inspector-footer {
+    background-color: var(--bg-sidebar);
   }
 
   .desktop-inspector-pane .preset-chip-row {

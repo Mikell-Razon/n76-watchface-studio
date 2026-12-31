@@ -18,7 +18,7 @@
      1. RAW LIGHT & DARK PALETTE PAIRS (Synced with wf_app.py)
      ========================================================================== */
   --raw-bg-canvas-light: #ffffff;
-  --raw-bg-header-light: rgba(250, 250, 252, 0.78);
+  --raw-bg-header-light: rgba(255, 255, 255, 0.82);
   --raw-bg-sidebar-light: #f5f5f7;
   --raw-bg-control-light: #ffffff;
   --raw-bg-control-hover-light: #f0f0f4;
@@ -34,7 +34,7 @@
   --raw-bg-log-light: #efeff4;
 
   --raw-bg-canvas-dark: #141416;
-  --raw-bg-header-dark: rgba(24, 24, 26, 0.78);
+  --raw-bg-header-dark: rgba(20, 20, 22, 0.82);
   --raw-bg-sidebar-dark: #1c1c1e;
   --raw-bg-control-dark: #262629;
   --raw-bg-control-hover-dark: #2f2f33;
@@ -465,10 +465,11 @@
   --radius-full: 9999px;
 
   --focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
-  --transition-fast: 150ms cubic-bezier(0.25, 0.1, 0.25, 1);
-  --transition-normal: 240ms cubic-bezier(0.25, 0.1, 0.25, 1);
-  --transition-sheet: 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-aod: 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms var(--ease-apple);
+  --transition-normal: 260ms var(--ease-apple);
+  --transition-sheet: 340ms var(--ease-apple);
+  --transition-aod: 350ms var(--ease-apple);
 
   accent-color: var(--accent);
 }

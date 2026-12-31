@@ -348,8 +348,14 @@ function setActivityDrawerOpen(open) {
 // ============================================================================
 
 const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+const metaThemeColor = document.getElementById("meta-theme-color");
+const themeSegment = document.getElementById("theme-segment");
 const headerThemeBtn = document.getElementById("header-theme-btn");
 const mqlDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+const THEME_INDICES = { system: 0, light: 1, dark: 2 };
+const FILTER_INDICES = { all: 0, custom: 1, favorites: 2 };
+const NAV_INDICES = { gallery: 0, watch: 1, settings: 2 };
 
 function getStoredColorScheme() {
   try {
@@ -379,6 +385,15 @@ function applyColorScheme(choice) {
     }
   } catch {}
 
+  const rendered = getRenderedColorScheme();
+  // Keep iOS rubber-band overscroll & status-bar theme-color seamlessly locked to canvas
+  if (metaThemeColor) {
+    metaThemeColor.content = rendered === "dark" ? "#141416" : "#ffffff";
+  }
+  if (themeSegment) {
+    themeSegment.style.setProperty("--seg-index", String(THEME_INDICES[choice] ?? 0));
+  }
+
   document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
     btn.setAttribute(
       "aria-pressed",
@@ -389,9 +404,7 @@ function applyColorScheme(choice) {
   if (headerThemeBtn) {
     headerThemeBtn.setAttribute(
       "aria-label",
-      getRenderedColorScheme() === "dark"
-        ? "Switch to light mode"
-        : "Switch to dark mode",
+      rendered === "dark" ? "Switch to light mode" : "Switch to dark mode",
     );
   }
 }
@@ -428,8 +441,14 @@ function initColorSchemeControls() {
 // NAVIGATION (Floating Liquid Glass Dock + Desktop Header)
 // ============================================================================
 
+const liquidNav = document.getElementById("liquid-nav");
+const appHeader = document.getElementById("app-header");
+
 function switchView(target) {
   state.activeView = target;
+  if (liquidNav) {
+    liquidNav.style.setProperty("--active-tab", String(NAV_INDICES[target] ?? 0));
+  }
   for (const panel of document.querySelectorAll(".view-panel")) {
     panel.dataset.active = String(panel.id === `view-${target}`);
   }
@@ -441,6 +460,7 @@ function switchView(target) {
     }
   }
   window.scrollTo({ top: 0, behavior: "instant" });
+  if (appHeader) appHeader.dataset.scrolled = "false";
 }
 
 function initNavigation() {
@@ -450,6 +470,15 @@ function initNavigation() {
       if (target) switchView(target);
     });
   }
+
+  // Reveal subtle header hairline only once page scrolls (iOS native behavior)
+  if (appHeader) {
+    const syncHeaderBorder = () => {
+      appHeader.dataset.scrolled = String(window.scrollY > 4);
+    };
+    window.addEventListener("scroll", syncHeaderBorder, { passive: true });
+    syncHeaderBorder();
+  }
 }
 
 // ============================================================================
@@ -457,10 +486,14 @@ function initNavigation() {
 // ============================================================================
 
 const faceGrid = document.getElementById("face-grid");
+const filterSegment = document.getElementById("filter-segment");
 const searchInput = document.getElementById("face-search");
 const searchClearBtn = document.getElementById("face-search-clear");
 
 function updateFilterSegment() {
+  if (filterSegment) {
+    filterSegment.style.setProperty("--seg-index", String(FILTER_INDICES[state.filter] ?? 0));
+  }
   document.querySelectorAll("[data-filter]").forEach((btn) => {
     btn.setAttribute(
       "aria-pressed",
@@ -488,7 +521,7 @@ function getFilteredFaces() {
   });
 }
 
-function renderGallery() {
+function renderGallery({ animate = false } = {}) {
   if (!faceGrid) return;
   const faces = getFilteredFaces();
   faceGrid.innerHTML = "";
@@ -507,7 +540,7 @@ function renderGallery() {
       if (searchInput) searchInput.value = "";
       if (searchClearBtn) searchClearBtn.hidden = true;
       updateFilterSegment();
-      renderGallery();
+      renderGallery({ animate: true });
     });
     empty.appendChild(resetBtn);
     faceGrid.appendChild(empty);
@@ -523,7 +556,13 @@ function renderGallery() {
 
     const tile = document.createElement("button");
     tile.type = "button";
-    tile.className = idx >= 9 ? "face-tile face-tile--deferred" : "face-tile";
+    const classes = ["face-tile"];
+    if (idx >= 9) classes.push("face-tile--deferred");
+    if (animate && idx < 12) {
+      classes.push("face-tile--enter");
+      tile.style.setProperty("--tile-delay", `${idx * 20}ms`);
+    }
+    tile.className = classes.join(" ");
     tile.setAttribute("aria-current", String(isSelected));
     tile.setAttribute(
       "aria-label",
@@ -702,7 +741,13 @@ function syncStageAndInspector() {
     if (t.glow) t.glow.style.setProperty("--stage-glow-color", glowColor);
     if (t.screen) t.screen.dataset.aod = String(state.aodEnabled);
     if (t.img) {
-      t.img.src = previewSrc;
+      const nextSrc = new URL(previewSrc, window.location.href).href;
+      if (t.img.src !== nextSrc) {
+        t.img.classList.remove("is-swapping");
+        void t.img.offsetWidth;
+        t.img.classList.add("is-swapping");
+        t.img.src = previewSrc;
+      }
       t.img.alt = previewAlt;
     }
     renderHotspotBoxes(t.hotspotsLayer, face.hotspots);
@@ -1313,7 +1358,7 @@ function wireEvents() {
     btn.addEventListener("click", () => {
       state.filter = btn.getAttribute("data-filter") || "all";
       updateFilterSegment();
-      renderGallery();
+      renderGallery({ animate: true });
     });
   });
 
@@ -1529,9 +1574,12 @@ async function init() {
       faces.find((f) => f.slug === "california") ||
       faces[0];
     if (initial) {
-      selectFace(initial, { openSheetOnMobile: false });
+      state.selectedFace = initial;
+      state.selectedVariantId = initial.variants[0].id;
+      syncStageAndInspector();
+      renderGallery({ animate: true });
     } else {
-      renderGallery();
+      renderGallery({ animate: true });
     }
 
     await registerServiceWorker();

@@ -7,7 +7,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#141416",
-  "theme_color": "#18181a",
+  "theme_color": "#141416",
   "categories": ["utilities", "lifestyle"],
   "icons": [
     {

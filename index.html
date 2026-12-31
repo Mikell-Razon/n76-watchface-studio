@@ -7,22 +7,15 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     >
     <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" id="meta-theme-color" content="#ffffff">
     <script>
       try {
-        document.querySelector('meta[name="color-scheme"]').content =
-          localStorage.getItem("color-scheme") ?? "light dark";
+        var cs = localStorage.getItem("color-scheme") || "light dark";
+        document.querySelector('meta[name="color-scheme"]').content = cs;
+        var dark = cs === "dark" || (cs === "light dark" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.getElementById("meta-theme-color").content = dark ? "#141416" : "#ffffff";
       } catch {}
     </script>
-    <meta
-      name="theme-color"
-      content="#fafafc"
-      media="(prefers-color-scheme: light)"
-    >
-    <meta
-      name="theme-color"
-      content="#18181a"
-      media="(prefers-color-scheme: dark)"
-    >
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta
@@ -50,7 +43,7 @@
     <!-- ====================================================================
          MINIMAL APPLE HEADER BAR
          ==================================================================== -->
-    <header class="app-header">
+    <header class="app-header" id="app-header" data-scrolled="false">
       <div class="header-inner">
         <div class="brand-lockup">
           <img
@@ -212,7 +205,8 @@
                 </button>
               </div>
 
-              <div class="apple-segment" role="group" aria-label="Filter watchfaces">
+              <div class="apple-segment" id="filter-segment" role="group" aria-label="Filter watchfaces">
+                <span class="segment-thumb" aria-hidden="true"></span>
                 <button
                   type="button"
                   class="apple-segment-btn"
@@ -478,7 +472,8 @@
 
           <article class="studio-card">
             <h3 class="card-title">Appearance</h3>
-            <div class="apple-segment" role="group" aria-label="Color scheme">
+            <div class="apple-segment" id="theme-segment" role="group" aria-label="Color scheme">
+              <span class="segment-thumb" aria-hidden="true"></span>
               <button
                 type="button"
                 class="apple-segment-btn"
@@ -534,7 +529,8 @@
          FLOATING LIQUID GLASS NAVIGATION BAR (Gallery / Watch / Offline)
          ==================================================================== -->
     <div class="liquid-nav-wrap">
-      <nav class="liquid-nav" aria-label="Mobile navigation">
+      <nav class="liquid-nav" id="liquid-nav" aria-label="Mobile navigation">
+        <span class="liquid-nav-lens" aria-hidden="true"></span>
         <button
           type="button"
           class="liquid-tab-btn"
